@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+frontend/node_modules/
+
+# Build outputs
+frontend/dist/
+backend/target/
+*.log
+
+# Local secrets & environment configs (STRICTLY NEVER COMMIT!)
+.env
+.env.local
+.env.*.local
+application-local.yml
+application-local.yaml
+application-dev.yml
+*.key
+*.pem
+
+# IDE & OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
