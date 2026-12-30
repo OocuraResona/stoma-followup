@@ -1,0 +1,10 @@
+# 复制本文件为 application-local.yml（已在 .gitignore 中忽略，严禁提交至 Git！）
+spring:
+  datasource:
+    username: root
+    password: "请填写你本机MySQL的root密码"
+
+stoma:
+  ai:
+    # 留空则自动切换至已审核知识库 Mock 降级应答，无需外部密钥即可完整演示
+    api-key: ""

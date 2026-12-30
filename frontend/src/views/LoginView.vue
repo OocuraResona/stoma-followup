@@ -17,7 +17,12 @@
       </div>
 
       <div class="login-right">
-        <h2 style="margin:0 0 6px;color:#153654;">账号登录</h2>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+          <h2 style="margin:0;color:#153654;">账号登录</h2>
+          <el-tag size="small" :type="backendOnline ? 'success' : 'info'" effect="light">
+            {{ backendOnline ? 'Spring Boot 后端在线' : '离线演示模式' }}
+          </el-tag>
+        </div>
         <p style="margin:0 0 18px;font-size:12.5px;color:#5b7085;">连续失败 5 次自动锁定 15 分钟（演示密码均为 123456）</p>
 
         <el-form :model="form" label-position="top" @submit.prevent="onLogin">
@@ -54,14 +59,27 @@
 </template>
 
 <script setup>
-import { reactive } from 'vue'
+import { reactive, ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useAppStore } from '../stores/appStore'
+import { backendApi, setSavedToken } from '../api/client'
 
 const router = useRouter()
 const store = useAppStore()
 const form = reactive({ username: 'nurse_wang', password: '123456' })
+const backendOnline = ref(false)
+
+onMounted(async () => {
+  const isLocal = ['localhost', '127.0.0.1'].includes(window.location.hostname)
+  if (!isLocal && !import.meta.env.VITE_API_BASE) return
+  try {
+    await backendApi.health()
+    backendOnline.value = true
+  } catch {
+    backendOnline.value = false
+  }
+})
 
 function goRoleHome(roleCode) {
   if (roleCode === 'admin') router.push('/admin/monitor')
@@ -69,12 +87,22 @@ function goRoleHome(roleCode) {
   else router.push('/patient/home')
 }
 
-function onLogin() {
+async function onLogin() {
   if (!form.username || !form.password) {
     ElMessage.warning('请输入账号和密码')
     return
   }
-  const res = store.login(form.username.trim(), form.password)
+  const username = form.username.trim()
+  if (backendOnline.value) {
+    try {
+      const remote = await backendApi.login(username, form.password)
+      setSavedToken(remote.token)
+    } catch (e) {
+      ElMessage.error(e.message || '后端登录校验失败')
+      return
+    }
+  }
+  const res = store.login(username, form.password)
   if (!res.ok) {
     ElMessage.error(res.msg)
     return
