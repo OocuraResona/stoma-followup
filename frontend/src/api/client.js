@@ -159,6 +159,9 @@ export const backendApi = {
   activatePrompt: (id) => apiRequest(`/api/v1/prompts/${id}/activate`, { method: 'PUT' }),
 
   listTickets: () => apiRequest('/api/v1/tickets'),
+  acceptTicket: (id) => apiRequest(`/api/v1/tickets/${id}/accept`, { method: 'PUT' }),
+  replyTicket: (id, reply) => apiRequest(`/api/v1/tickets/${id}/reply`, { method: 'PUT', body: { reply } }),
+  closeTicket: (id) => apiRequest(`/api/v1/tickets/${id}/close`, { method: 'PUT' }),
   transferTicket: (id, targetStaffId, reason) =>
     apiRequest(`/api/v1/tickets/${id}/transfer`, { method: 'PUT', body: { targetStaffId, reason } }),
 

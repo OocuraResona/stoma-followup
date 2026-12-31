@@ -9,10 +9,20 @@
 
     <el-table :data="myTickets" border stripe>
       <el-table-column prop="id" label="工单号" width="75" />
-      <el-table-column label="患者" width="95">
-        <template #default="{ row }">{{ store.getPatientById(row.patientId)?.name }}</template>
+      <el-table-column label="患者 / 家属" width="150">
+        <template #default="{ row }">
+          <div style="font-weight:600;">{{ store.getPatientById(row.patientId)?.name || ('患者#' + row.patientId) }}</div>
+          <div v-if="store.getPatientById(row.patientId)?.familyContact" style="font-size:11.5px;color:#5b7085;">
+            {{ store.getPatientById(row.patientId)?.familyContact }}
+          </div>
+        </template>
       </el-table-column>
-      <el-table-column prop="content" label="患者咨询内容" />
+      <el-table-column label="患者咨询内容" min-width="240">
+        <template #default="{ row }">
+          <el-tag v-if="row.isEmergency" type="danger" effect="dark" size="small" style="margin-right:6px;">急症高危</el-tag>
+          <span>{{ row.content }}</span>
+        </template>
+      </el-table-column>
       <el-table-column label="状态" width="95">
         <template #default="{ row }">
           <el-tag :type="row.state === '已结束' ? 'info' : row.state === '已答复' ? 'success' : row.state === '已受理' ? 'primary' : 'danger'">{{ row.state }}</el-tag>
@@ -39,40 +49,79 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useAppStore } from '../../stores/appStore'
+import { backendApi, syncIfConnected } from '../../api/client'
 
 const store = useAppStore()
-const myTickets = computed(() => store.tickets.filter(t => t.staffId === store.session.staffId))
+const myTickets = computed(() =>
+  store.tickets
+    .filter(t => t.staffId === store.session.staffId)
+    .map(t => ({ ...t, isEmergency: String(t.content || '').startsWith('【急症高危') }))
+    .sort((a, b) => Number(b.isEmergency) - Number(a.isEmergency) || b.id - a.id)
+)
 const showReply = ref(false)
 const replyText = ref('')
 const activeRow = ref(null)
 
-function accept(row) {
-  row.state = '已受理'
-  row.acceptedAt = '2026-12-29 11:00'
-  store.logAudit('受理人工咨询工单', `工单 #${row.id}`)
-  ElMessage.success('已受理工单')
+async function loadTickets() {
+  try {
+    const r = await syncIfConnected(() => backendApi.listTickets())
+    if (r.synced && Array.isArray(r.data)) {
+      const stMap = { 0: '待受理', 1: '已受理', 2: '已答复', 3: '已结束' }
+      store.tickets = r.data.map(t => ({
+        id: t.id,
+        patientId: t.patientId,
+        staffId: t.staffId,
+        questionId: t.questionId,
+        content: t.content,
+        state: stMap[t.state] || '待受理',
+        reply: t.reply || '',
+        transferLog: [],
+        createdAt: String(t.createdAt || '').replace('T', ' ').slice(0, 16),
+      }))
+    }
+  } catch {}
+}
+
+onMounted(loadTickets)
+
+async function accept(row) {
+  try {
+    await syncIfConnected(() => backendApi.acceptTicket(row.id))
+    const target = store.tickets.find(t => t.id === row.id)
+    if (target) target.state = '已受理'
+    store.logAudit('受理人工咨询工单', `工单 #${row.id}`)
+    ElMessage.success('已受理工单')
+  } catch (e) { ElMessage.error(e.message) }
 }
 function openReply(row) {
   activeRow.value = row
   replyText.value = row.reply || '建议先用温水轻拭并保持皮肤干燥，撒少量造口护肤粉后喷涂皮肤保护膜，剪口重新测量比造口大 1–2mm；若 48 小时未缓解请及时造口门诊就诊。'
   showReply.value = true
 }
-function doReply() {
+async function doReply() {
   if (!replyText.value.trim()) { ElMessage.warning('请填写回复内容'); return }
-  activeRow.value.reply = replyText.value.trim()
-  activeRow.value.state = '已答复'
-  activeRow.value.repliedAt = '2026-12-29 11:02'
-  store.logAudit('回复人工咨询工单', `工单 #${activeRow.value.id}`)
-  ElMessage.success('答复已同步至患者端 H5（P-07）')
-  showReply.value = false
+  try {
+    await syncIfConnected(() => backendApi.replyTicket(activeRow.value.id, replyText.value.trim()))
+    const target = store.tickets.find(t => t.id === activeRow.value.id)
+    if (target) {
+      target.reply = replyText.value.trim()
+      target.state = '已答复'
+    }
+    store.logAudit('回复人工咨询工单', `工单 #${activeRow.value.id}`)
+    ElMessage.success('答复已同步至患者端 H5（P-07）')
+    showReply.value = false
+  } catch (e) { ElMessage.error(e.message) }
 }
-function closeTicket(row) {
-  row.state = '已结束'
-  row.closedAt = '2026-12-29 11:05'
-  store.logAudit('结束人工咨询工单', `工单 #${row.id}`)
-  ElMessage.success('工单已闭环结束')
+async function closeTicket(row) {
+  try {
+    await syncIfConnected(() => backendApi.closeTicket(row.id))
+    const target = store.tickets.find(t => t.id === row.id)
+    if (target) target.state = '已结束'
+    store.logAudit('结束人工咨询工单', `工单 #${row.id}`)
+    ElMessage.success('工单已闭环结束')
+  } catch (e) { ElMessage.error(e.message) }
 }
 </script>
