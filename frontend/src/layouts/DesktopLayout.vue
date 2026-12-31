@@ -113,35 +113,36 @@ const adminMenus = [
     group: '身份与单院组织',
     items: [
       { path: '/admin/departments', label: '科室管理', code: 'P-24' },
-      { path: '/admin/staff', label: '医护管理', code: 'P-25' },
+      { path: '/admin/staff', label: '医护管理与二维码', code: 'P-25' },
       { path: '/admin/users', label: '用户管理', code: 'P-26' },
+      { path: '/admin/patients', label: '患者档案总览', code: 'P-12' },
       { path: '/admin/roles', label: '角色与授权', code: 'P-27' },
       { path: '/admin/dict-audit', label: '字典与日志', code: 'P-28' },
     ]
   },
   {
-    group: '绑定审批与随访监控',
+    group: '随访计划、量表与宣教',
     items: [
       { path: '/admin/bind-approval', label: '绑定审批', code: 'P-29' },
-      { path: '/admin/monitor', label: '任务监控', code: 'P-30' },
-      { path: '/admin/scale-design', label: '量表设计', code: 'P-31' },
-      { path: '/admin/education-mgr', label: '宣教管理', code: 'P-32' },
+      { path: '/admin/monitor', label: '计划/记录与监控', code: 'P-30' },
+      { path: '/admin/scale-design', label: '量表与题目管理', code: 'P-31' },
+      { path: '/admin/education-mgr', label: '宣教维护与推送', code: 'P-32' },
     ]
   },
   {
-    group: 'AI 知识库与咨询转派',
+    group: 'AI 医患沟通治理中心',
     items: [
-      { path: '/admin/knowledge', label: '知识库审核', code: 'P-33' },
-      { path: '/admin/prompts', label: '提示词管理', code: 'P-34' },
-      { path: '/admin/ticket-transfer', label: '咨询转派', code: 'P-35' },
+      { path: '/admin/knowledge', label: '大模型与知识库', code: 'P-33' },
+      { path: '/admin/prompts', label: '提示词与调试台', code: 'P-34' },
+      { path: '/admin/ticket-transfer', label: '人工咨询转派', code: 'P-35' },
     ]
   },
   {
-    group: '活动与满意度统计',
+    group: '活动与满意度调查',
     items: [
-      { path: '/admin/activities', label: '活动管理', code: 'P-36' },
-      { path: '/admin/survey-design', label: '设计满意度问卷', code: 'P-37' },
-      { path: '/admin/survey-stats', label: '满意度问卷统计', code: 'P-38' },
+      { path: '/admin/activities', label: '公益活动与成果', code: 'P-36' },
+      { path: '/admin/survey-design', label: '问卷与题目管理', code: 'P-37' },
+      { path: '/admin/survey-stats', label: '满意度回收统计', code: 'P-38' },
     ]
   },
 ]

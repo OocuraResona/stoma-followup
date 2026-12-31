@@ -135,6 +135,8 @@ CREATE TABLE `t_patient` (
   `hospital_no` VARCHAR(40) NOT NULL COMMENT '住院号',
   `name` VARCHAR(40) NOT NULL COMMENT '姓名',
   `phone` VARCHAR(128) NOT NULL COMMENT '电话密文',
+  `family_contact` VARCHAR(80) NULL DEFAULT NULL COMMENT '紧急联系人及关系',
+  `family_phone` VARCHAR(128) NULL DEFAULT NULL COMMENT '家属电话密文',
   `birth` DATE NULL DEFAULT NULL COMMENT '出生日期',
   `gender` TINYINT NOT NULL DEFAULT 0 COMMENT '0未知1男2女',
   `status` TINYINT NOT NULL DEFAULT 1 COMMENT '0停用1启用',
@@ -709,10 +711,10 @@ INSERT INTO `t_staff` (`id`, `user_id`, `department_id`, `staff_no`, `name`, `ti
 (2, 2, 1, 'CY1002', '王琳', '主管护师', 'ENC:13883001002', 1),
 (3, 3, 1, 'CY1003', '陈静', '国际造口治疗师(ET)', 'ENC:13883001003', 1);
 
-INSERT INTO `t_patient` (`id`, `department_id`, `user_id`, `file_no`, `creator_staff_id`, `hospital_no`, `name`, `phone`, `birth`, `gender`, `status`) VALUES
-(1, 1, 4, 'P20260001', 2, 'ZY20261108', '李明', 'ENC:13983112233', '1965-05-14', 1, 1),
-(2, 1, NULL, 'P20260002', 2, 'ZY20261215', '周芳', 'ENC:13983116677', '1971-09-20', 2, 1),
-(3, 1, NULL, 'P20260003', 3, 'ZY20261218', '赵强', 'ENC:13983118899', '1959-03-08', 1, 1);
+INSERT INTO `t_patient` (`id`, `department_id`, `user_id`, `file_no`, `creator_staff_id`, `hospital_no`, `name`, `phone`, `family_contact`, `family_phone`, `birth`, `gender`, `status`) VALUES
+(1, 1, 4, 'P20260001', 2, 'ZY20261108', '李明', 'ENC:13983112233', '李小红（女儿）', 'ENC:13983112299', '1965-05-14', 1, 1),
+(2, 1, NULL, 'P20260002', 2, 'ZY20261215', '周芳', 'ENC:13983116677', '陈建国（配偶）', 'ENC:13983116688', '1971-09-20', 2, 1),
+(3, 1, NULL, 'P20260003', 3, 'ZY20261218', '赵强', 'ENC:13983118899', '赵明宇（儿子）', 'ENC:13983118800', '1959-03-08', 1, 1);
 
 INSERT INTO `t_binding` (`id`, `patient_id`, `staff_id`, `started_at`, `ended_at`, `active_slot`) VALUES
 (1, 1, 2, '2026-11-18 10:20:00', NULL, 1),

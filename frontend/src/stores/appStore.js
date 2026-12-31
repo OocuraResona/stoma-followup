@@ -55,9 +55,9 @@ function createInitialData() {
       { id: 3, userId: 3, deptId: 1, staffNo: 'CY1003', name: '陈静', title: '国际造口治疗师(ET)', phone: '13883001003', status: 1 },
     ],
     patients: [
-      { id: 1, deptId: 1, userId: 4, fileNo: 'P20260001', creatorStaffId: 2, hospitalNo: 'ZY20261108', name: '李明', gender: '男', birth: '1965-05-14', phone: '13983112233', status: 1 },
-      { id: 2, deptId: 1, userId: null, fileNo: 'P20260002', creatorStaffId: 2, hospitalNo: 'ZY20261215', name: '周芳', gender: '女', birth: '1971-09-20', phone: '13983116677', status: 1 },
-      { id: 3, deptId: 1, userId: null, fileNo: 'P20260003', creatorStaffId: 3, hospitalNo: 'ZY20261218', name: '赵强', gender: '男', birth: '1959-03-08', phone: '13983118899', status: 1 },
+      { id: 1, deptId: 1, userId: 4, fileNo: 'P20260001', creatorStaffId: 2, hospitalNo: 'ZY20261108', name: '李明', gender: '男', birth: '1965-05-14', phone: '13983112233', familyContact: '李小红（女儿）', familyPhone: '13983112299', status: 1 },
+      { id: 2, deptId: 1, userId: null, fileNo: 'P20260002', creatorStaffId: 2, hospitalNo: 'ZY20261215', name: '周芳', gender: '女', birth: '1971-09-20', phone: '13983116677', familyContact: '陈建国（配偶）', familyPhone: '13983116688', status: 1 },
+      { id: 3, deptId: 1, userId: null, fileNo: 'P20260003', creatorStaffId: 3, hospitalNo: 'ZY20261218', name: '赵强', gender: '男', birth: '1959-03-08', phone: '13983118899', familyContact: '赵明宇（儿子）', familyPhone: '13983118800', status: 1 },
     ],
     bindCodes: [
       { id: 1, code: 'STOMA2026', patientId: 2, staffId: 2, expiresAt: '2027-01-15 23:59', status: 1, createdAt: '2026-12-29 09:00' },
@@ -157,8 +157,25 @@ function createInitialData() {
       { id: 1, articleId: 1, patientId: 1, staffId: 2, pushedAt: '2026-11-19 10:35', readAt: '2026-11-20 08:40' },
       { id: 2, articleId: 2, patientId: 1, staffId: 2, pushedAt: '2026-12-27 09:15', readAt: '' },
     ],
+    aiConfig: {
+      provider: 'DeepSeek',
+      model: 'deepseek-chat',
+      temperature: 0.3,
+      timeoutSeconds: 10,
+      strategy: 'AUTO',
+      emergencyKeywords: [...EMERGENCY_KEYWORDS],
+      baseUrl: 'https://api.deepseek.com/chat/completions',
+      apiKeyConfigured: false,
+    },
     knowledge: [
-      { id: 1, version: 'KB-v1.0', articleIds: [1, 2], status: '已发布', reviewer: '张敏（科室负责人）', medicalCheck: '医务科已复核应答边界与急症拦截规则', updatedAt: '2026-12-15 10:00' },
+      {
+        id: 1, version: 'KB-v1.0', articleIds: [1, 2], status: '已发布', reviewer: '张敏（科室负责人）',
+        medicalCheck: '医务科已复核应答边界与急症拦截规则', updatedAt: '2026-12-15 10:00',
+        sources: [
+          { id: 1, articleId: 1, title: '肠造口底盘规范裁剪与防渗漏指南', topic: '造口护理', snapshot: '底盘剪口比造口边缘大 1-2mm，温水清洁擦干后轻压 3-5 分钟；出现渗漏发红可使用造口护肤粉与防漏膏。' },
+          { id: 2, articleId: 2, title: '造口术后居家饮食调理与防堵塞要点', topic: '饮食指导', snapshot: '细嚼慢咽、少食多餐、充足饮水，早期减少芹菜、菇类、坚果等高纤维易堵塞食物。' },
+        ]
+      },
     ],
     prompts: [
       { id: 1, version: 'P-v1.0', active: true, content: '你是重医附一院肠外科造口术后随访助手。仅可依据已审核知识库作答，严禁作出医疗诊断或开具处方；凡命中急症词（大出血、晕厥、剧烈腹痛、造口发黑等）立即输出预设急诊警示并引导人工服务。', updatedAt: '2026-12-15 10:30' },
@@ -343,7 +360,7 @@ export const useAppStore = defineStore('app', {
       }
     },
     // IF-05 Single-transaction QR verify + auto create patient account + bind + login
-    confirmScanBind({ code, name, phone, password }) {
+    confirmScanBind({ code, name, phone, password, familyContact = '', familyPhone = '' }) {
       const bc = this.bindCodes.find(b => b.code.toUpperCase() === code.trim().toUpperCase())
       if (!bc || bc.status !== 1 || new Date(bc.expiresAt.replace(' ', 'T')) < new Date()) {
         return { ok: false, msg: '绑定码已失效，请联系医护人员重新获取' }
@@ -357,6 +374,8 @@ export const useAppStore = defineStore('app', {
       if (existingBind && existingBind.staffId !== bc.staffId) {
         return { ok: false, msg: '您已绑定其他主管医护，请走改绑审批流程' }
       }
+      if (familyContact.trim()) p.familyContact = familyContact.trim()
+      if (familyPhone.trim()) p.familyPhone = familyPhone.trim()
       // Create or activate patient user account
       let u = this.users.find(x => x.patientId === p.id)
       if (!u) {
@@ -379,10 +398,10 @@ export const useAppStore = defineStore('app', {
       return { ok: true, username: u.username }
     },
     // IF-23 Create patient profile
-    createPatient({ name, gender, birth, phone, hospitalNo }) {
+    createPatient({ name, gender, birth, phone, hospitalNo, familyContact = '', familyPhone = '' }) {
       const id = Math.max(0, ...this.patients.map(p => p.id)) + 1
       const fileNo = `P2026${String(id).padStart(4, '0')}`
-      const rec = { id, deptId: 1, userId: null, fileNo, creatorStaffId: this.session.staffId || 2, hospitalNo, name, gender, birth, phone, status: 1 }
+      const rec = { id, deptId: 1, userId: null, fileNo, creatorStaffId: this.session.staffId || 2, hospitalNo, name, gender, birth, phone, familyContact, familyPhone, status: 1 }
       this.patients.unshift(rec)
       this.logAudit('新建患者档案', `${fileNo} ${name}`)
       return rec

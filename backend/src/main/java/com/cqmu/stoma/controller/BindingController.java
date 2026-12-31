@@ -191,6 +191,12 @@ public class BindingController {
         userMapper.insert(user);
 
         patient.setUserId(user.getId());
+        if (req.familyContact() != null && !req.familyContact().isBlank()) {
+            patient.setFamilyContact(req.familyContact().trim());
+        }
+        if (req.familyPhone() != null && !req.familyPhone().isBlank()) {
+            patient.setFamilyPhone(CryptoUtil.encryptAesGcm(req.familyPhone().trim(), aesKey));
+        }
         patient.setUpdatedAt(now);
         patientMapper.updateById(patient);
 
@@ -371,7 +377,9 @@ public class BindingController {
             @NotBlank(message = "患者姓名不能为空") String patientName,
             @NotBlank(message = "手机号后4位不能为空") String phoneLast4,
             @NotBlank(message = "登录用户名不能为空") String username,
-            @NotBlank(message = "登录密码不能为空") String password
+            @NotBlank(message = "登录密码不能为空") String password,
+            String familyContact,
+            String familyPhone
     ) {}
 
     public record CreateChangeReq(

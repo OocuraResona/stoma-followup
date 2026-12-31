@@ -17,6 +17,8 @@ public class Patient {
     private String hospitalNo;
     private String name;
     private String phone;
+    private String familyContact;
+    private String familyPhone;
     private LocalDate birth;
     private Integer gender;
     private Integer status;
@@ -39,6 +41,10 @@ public class Patient {
     public void setName(String name) { this.name = name; }
     public String getPhone() { return phone; }
     public void setPhone(String phone) { this.phone = phone; }
+    public String getFamilyContact() { return familyContact; }
+    public void setFamilyContact(String familyContact) { this.familyContact = familyContact; }
+    public String getFamilyPhone() { return familyPhone; }
+    public void setFamilyPhone(String familyPhone) { this.familyPhone = familyPhone; }
     public LocalDate getBirth() { return birth; }
     public void setBirth(LocalDate birth) { this.birth = birth; }
     public Integer getGender() { return gender; }

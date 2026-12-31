@@ -262,7 +262,86 @@ class EndToEndFlowTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.version").value(2));
 
-        // 10. 调度器可正常执行且管理员可查询审计日志，注销后令牌立即失效（401）
+        // 10. 课次 9-14 管理端专项闭环验证（用户管理、医护联建账号、患者完整档案含家属、量表/问卷题目编辑、随访计划/记录明细、大模型配置+知识库切片+RAG调试）
+        mockMvc.perform(get("/api/v1/users").header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()", greaterThanOrEqualTo(4)));
+
+        // 新增医护必须事务内自动创建关联 t_user，不再触发 user_id NOT NULL 冲突
+        mockMvc.perform(post("/api/v1/staff")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"staffNo\":\"CY1009\",\"name\":\"李梅\",\"title\":\"护师\",\"phone\":\"13883001009\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.username").value("nurse_cy1009"))
+                .andExpect(jsonPath("$.data.userId").isNumber());
+
+        // 患者完整档案（基本 + 家属 + 手术 + 随访计划）
+        mockMvc.perform(get("/api/v1/patients/1/archive").header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.patient.familyContact").value("李小红（女儿）"))
+                .andExpect(jsonPath("$.data.surgeries", hasSize(greaterThanOrEqualTo(1))))
+                .andExpect(jsonPath("$.data.plans", hasSize(5)));
+
+        // 管理端随访计划明细 & 随访记录明细 & 量表题目维护 & 问卷题目维护 & 活动报名名单
+        mockMvc.perform(get("/api/v1/admin/followup-plans").header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].taskName").isNotEmpty());
+
+        mockMvc.perform(get("/api/v1/admin/followup-records").header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data", hasSize(greaterThanOrEqualTo(1))));
+
+        mockMvc.perform(put("/api/v1/scales/2")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":1}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(put("/api/v1/surveys/1")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":1}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/v1/activities/1/registrations").header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(put("/api/v1/activities/1/summary")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"summary\":\"活动圆满结束，患者满意度极高\"}"))
+                .andExpect(status().isOk());
+
+        // 课次 13-14：大模型配置、连通性检测、知识库切片构建、在线 RAG 调试台（检索命中切片 + 急症拦截）
+        mockMvc.perform(put("/api/v1/ai/config")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"provider\":\"DeepSeek\",\"model\":\"deepseek-chat\",\"temperature\":0.2,\"timeoutSeconds\":10,\"strategy\":\"AUTO\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.temperature").value(0.2));
+
+        mockMvc.perform(post("/api/v1/ai/test-connection").header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.reachable").value(true));
+
+        mockMvc.perform(post("/api/v1/knowledge")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"version\":\"KB-v2.0\",\"review\":\"复核通过\",\"articleIds\":[1,2]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.sliceCount").value(2));
+
+        mockMvc.perform(post("/api/v1/ai/debug")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"question\":\"造口底盘剪口留多大合适？\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.emergency").value(false))
+                .andExpect(jsonPath("$.data.usedKnowledgeVersion").value("KB-v2.0"))
+                .andExpect(jsonPath("$.data.retrievedSources", hasSize(greaterThanOrEqualTo(1))));
+
+        // 11. 调度器可正常执行且管理员可查询审计日志，注销后令牌立即失效（401）
         assertDoesNotThrow(() -> scheduler.refreshPlanStatesDaily());
         assertDoesNotThrow(() -> scheduler.scanOverdueTickets24h());
 

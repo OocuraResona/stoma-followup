@@ -28,6 +28,7 @@ import NurseSurveyAndReport from '../views/nurse/NurseSurveyAndReport.vue'
 
 // Admin Desktop Web (P-24..P-38)
 import AdminOrgAuth from '../views/admin/AdminOrgAuth.vue'
+import AdminPatients from '../views/admin/AdminPatients.vue'
 import AdminBindAndMonitor from '../views/admin/AdminBindAndMonitor.vue'
 import AdminScaleAndEdu from '../views/admin/AdminScaleAndEdu.vue'
 import AdminAiAndTransfer from '../views/admin/AdminAiAndTransfer.vue'
@@ -87,8 +88,9 @@ const routes = [
     children: [
       { path: '', redirect: '/admin/monitor' },
       { path: 'departments', name: 'P-24', component: AdminOrgAuth, props: { tab: 'dept' }, meta: { title: '科室管理', code: 'P-24' } },
-      { path: 'staff', name: 'P-25', component: AdminOrgAuth, props: { tab: 'staff' }, meta: { title: '医护管理', code: 'P-25' } },
+      { path: 'staff', name: 'P-25', component: AdminOrgAuth, props: { tab: 'staff' }, meta: { title: '医护管理与二维码', code: 'P-25' } },
       { path: 'users', name: 'P-26', component: AdminOrgAuth, props: { tab: 'users' }, meta: { title: '用户管理', code: 'P-26' } },
+      { path: 'patients', name: 'AdminPatients', component: AdminPatients, meta: { title: '患者档案总览', code: 'P-12' } },
       { path: 'roles', name: 'P-27', component: AdminOrgAuth, props: { tab: 'roles' }, meta: { title: '角色与授权', code: 'P-27' } },
       { path: 'dict-audit', name: 'P-28', component: AdminOrgAuth, props: { tab: 'dict' }, meta: { title: '字典与日志', code: 'P-28' } },
       { path: 'bind-approval', name: 'P-29', component: AdminBindAndMonitor, props: { tab: 'approval' }, meta: { title: '绑定审批', code: 'P-29' } },

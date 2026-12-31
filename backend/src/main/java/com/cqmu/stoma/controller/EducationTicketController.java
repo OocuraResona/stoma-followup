@@ -1,6 +1,7 @@
 package com.cqmu.stoma.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.cqmu.stoma.common.ApiResult;
 import com.cqmu.stoma.common.BizException;
 import com.cqmu.stoma.entity.*;
@@ -14,19 +15,14 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.http.HttpStatus;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
- * 宣教资料、推送阅读、AI 知识库/提示词配置与居家人工咨询工单全生命周期接口：
- * - IF-08~10 / IF-40~41 / IF-60~63: 宣教资料发布撤回、定向推送与患者阅读回执
- * - IF-64~67: AI 知识库版本与提示词配置
- * - IF-12~15 / IF-42~43: 人工咨询工单（提交 -> 受理 -> 答复 -> 结束 / 超时转派）
+ * 宣教资料维护与推送、AI 知识库切片构建（t_knowledge + t_source）、提示词版本迭代与人工咨询工单全生命周期接口
  */
 @RestController
 @RequestMapping("/api/v1")
@@ -34,6 +30,7 @@ public class EducationTicketController {
     private final EduArticleMapper articleMapper;
     private final EduPushMapper pushMapper;
     private final KnowledgeVersionMapper knowledgeMapper;
+    private final KnowledgeSourceMapper sourceMapper;
     private final AiPromptMapper promptMapper;
     private final ConsultTicketMapper ticketMapper;
     private final PatientMapper patientMapper;
@@ -46,6 +43,7 @@ public class EducationTicketController {
             EduArticleMapper articleMapper,
             EduPushMapper pushMapper,
             KnowledgeVersionMapper knowledgeMapper,
+            KnowledgeSourceMapper sourceMapper,
             AiPromptMapper promptMapper,
             ConsultTicketMapper ticketMapper,
             PatientMapper patientMapper,
@@ -56,6 +54,7 @@ public class EducationTicketController {
         this.articleMapper = articleMapper;
         this.pushMapper = pushMapper;
         this.knowledgeMapper = knowledgeMapper;
+        this.sourceMapper = sourceMapper;
         this.promptMapper = promptMapper;
         this.ticketMapper = ticketMapper;
         this.patientMapper = patientMapper;
@@ -65,6 +64,7 @@ public class EducationTicketController {
         this.objectMapper = objectMapper;
     }
 
+    // ==================== 宣教资料维护、发布、撤回与定向推送 ====================
     @GetMapping("/articles")
     public ApiResult<List<EduArticle>> listArticles(@RequestParam(required = false) Integer state) {
         LoginUser user = dataScopeService.requireCurrentUser();
@@ -73,7 +73,7 @@ public class EducationTicketController {
                 .eq(EduArticle::getDeleted, 0)
                 .orderByDesc(EduArticle::getId);
         if (Integer.valueOf(0).equals(user.getScope())) {
-            qw.eq(EduArticle::getState, 1); // 患者端只看已发布资料
+            qw.eq(EduArticle::getState, 1);
         } else if (state != null) {
             qw.eq(EduArticle::getState, state);
         }
@@ -88,9 +88,9 @@ public class EducationTicketController {
         LocalDateTime now = LocalDateTime.now();
         EduArticle a = new EduArticle();
         a.setDepartmentId(user.getDepartmentId());
-        a.setTopic(req.topic());
-        a.setTitle(req.title());
-        a.setBody(req.body());
+        a.setTopic(req.topic().trim());
+        a.setTitle(req.title().trim());
+        a.setBody(req.body().trim());
         a.setState(req.state() == null ? 0 : req.state());
         a.setDeleted(0);
         a.setCreatedAt(now);
@@ -98,6 +98,24 @@ public class EducationTicketController {
         articleMapper.insert(a);
 
         auditService.record(user.getUserId(), "ARTICLE_CREATE", "t_article:" + a.getId(), req.title());
+        return ApiResult.ok(a);
+    }
+
+    @PutMapping("/articles/{id}")
+    public ApiResult<EduArticle> updateArticle(@PathVariable Long id, @Valid @RequestBody CreateArticleReq req) {
+        LoginUser user = dataScopeService.requireCurrentUser();
+        dataScopeService.requireDepartmentAdmin(user);
+
+        EduArticle a = articleMapper.selectById(id);
+        if (a == null) throw new BizException(40409, HttpStatus.NOT_FOUND, "宣教资料不存在");
+        a.setTopic(req.topic().trim());
+        a.setTitle(req.title().trim());
+        a.setBody(req.body().trim());
+        if (req.state() != null) a.setState(req.state());
+        a.setUpdatedAt(LocalDateTime.now());
+        articleMapper.updateById(a);
+
+        auditService.record(user.getUserId(), "ARTICLE_UPDATE", "t_article:" + id, req.title());
         return ApiResult.ok(a);
     }
 
@@ -136,7 +154,7 @@ public class EducationTicketController {
     public ApiResult<EduPush> pushArticle(@Valid @RequestBody PushArticleReq req) {
         LoginUser user = dataScopeService.requireCurrentUser();
         if (user.getStaffId() == null) {
-            throw new BizException(40315, HttpStatus.FORBIDDEN, "仅医护可向患者定向推送宣教资料");
+            throw new BizException(40315, HttpStatus.FORBIDDEN, "仅医护或管理员可向患者定向推送宣教资料");
         }
         Patient p = patientMapper.selectById(req.patientId());
         if (p == null) throw new BizException(40403, HttpStatus.NOT_FOUND, "患者档案不存在");
@@ -172,34 +190,124 @@ public class EducationTicketController {
         return ApiResult.ok(push);
     }
 
+    // ==================== AI 知识库版本与切片构建（课次 13-14） ====================
     @GetMapping("/knowledge")
-    public ApiResult<List<KnowledgeVersion>> listKnowledge() {
+    public ApiResult<List<Map<String, Object>>> listKnowledge() {
         LoginUser user = dataScopeService.requireCurrentUser();
-        return ApiResult.ok(knowledgeMapper.selectList(new LambdaQueryWrapper<KnowledgeVersion>()
+        List<KnowledgeVersion> versions = knowledgeMapper.selectList(new LambdaQueryWrapper<KnowledgeVersion>()
                 .eq(KnowledgeVersion::getDepartmentId, user.getDepartmentId())
-                .orderByDesc(KnowledgeVersion::getId)));
+                .orderByDesc(KnowledgeVersion::getId));
+        Map<Long, EduArticle> artMap = new HashMap<>();
+        articleMapper.selectList(null).forEach(a -> artMap.put(a.getId(), a));
+
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (KnowledgeVersion kv : versions) {
+            List<KnowledgeSource> sources = sourceMapper.selectList(new LambdaQueryWrapper<KnowledgeSource>()
+                    .eq(KnowledgeSource::getKnowledgeId, kv.getId()).orderByAsc(KnowledgeSource::getId));
+            List<Map<String, Object>> srcViews = sources.stream().map(s -> {
+                EduArticle art = artMap.get(s.getArticleId());
+                Map<String, Object> sm = new LinkedHashMap<>();
+                sm.put("id", s.getId());
+                sm.put("articleId", s.getArticleId());
+                sm.put("title", art != null ? art.getTitle() : "宣教资料 #" + s.getArticleId());
+                sm.put("topic", art != null ? art.getTopic() : "造口护理");
+                sm.put("snapshot", s.getSnapshot());
+                return sm;
+            }).toList();
+
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("id", kv.getId());
+            row.put("version", kv.getVersion());
+            row.put("review", kv.getReview());
+            row.put("status", kv.getStatus());
+            row.put("createdAt", kv.getCreatedAt());
+            row.put("updatedAt", kv.getUpdatedAt());
+            row.put("sources", srcViews);
+            result.add(row);
+        }
+        return ApiResult.ok(result);
     }
 
     @PostMapping("/knowledge")
-    public ApiResult<KnowledgeVersion> createKnowledge(@Valid @RequestBody CreateKnowledgeReq req) {
+    @Transactional
+    public ApiResult<Map<String, Object>> createKnowledge(@Valid @RequestBody CreateKnowledgeReq req) {
         LoginUser user = dataScopeService.requireCurrentUser();
         dataScopeService.requireDepartmentAdmin(user);
 
         LocalDateTime now = LocalDateTime.now();
+        // 停用同科室旧启用版本，确保始终单一版本生效
+        knowledgeMapper.update(null, new LambdaUpdateWrapper<KnowledgeVersion>()
+                .eq(KnowledgeVersion::getDepartmentId, user.getDepartmentId())
+                .eq(KnowledgeVersion::getStatus, 1)
+                .set(KnowledgeVersion::getStatus, 0)
+                .set(KnowledgeVersion::getUpdatedAt, now));
+
         KnowledgeVersion kv = new KnowledgeVersion();
         kv.setDepartmentId(user.getDepartmentId());
         kv.setReviewerId(user.getUserId());
-        kv.setVersion(req.version());
-        kv.setReview(req.review());
+        kv.setVersion(req.version().trim());
+        kv.setReview(req.review().trim());
         kv.setStatus(1);
         kv.setCreatedAt(now);
         kv.setUpdatedAt(now);
         knowledgeMapper.insert(kv);
 
-        auditService.record(user.getUserId(), "KNOWLEDGE_PUBLISH", "t_knowledge:" + kv.getId(), req.version());
+        List<Long> artIds = req.articleIds();
+        if (artIds == null || artIds.isEmpty()) {
+            artIds = articleMapper.selectList(new LambdaQueryWrapper<EduArticle>()
+                            .eq(EduArticle::getDepartmentId, user.getDepartmentId())
+                            .eq(EduArticle::getDeleted, 0))
+                    .stream().map(EduArticle::getId).toList();
+        }
+        int sliceCount = 0;
+        for (Long artId : new LinkedHashSet<>(artIds)) {
+            EduArticle art = articleMapper.selectById(artId);
+            if (art == null) continue;
+            String customSnap = req.snapshotOverrides() != null ? req.snapshotOverrides().get(String.valueOf(artId)) : null;
+            KnowledgeSource src = new KnowledgeSource();
+            src.setKnowledgeId(kv.getId());
+            src.setArticleId(artId);
+            src.setSnapshot((customSnap != null && !customSnap.isBlank()) ? customSnap.trim() : art.getBody());
+            src.setCreatedAt(now);
+            src.setUpdatedAt(now);
+            sourceMapper.insert(src);
+            sliceCount++;
+        }
+
+        auditService.record(user.getUserId(), "KNOWLEDGE_PUBLISH", "t_knowledge:" + kv.getId(),
+                req.version() + ",slices=" + sliceCount);
+
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("id", kv.getId());
+        resp.put("version", kv.getVersion());
+        resp.put("review", kv.getReview());
+        resp.put("status", kv.getStatus());
+        resp.put("sliceCount", sliceCount);
+        return ApiResult.ok(resp);
+    }
+
+    @PutMapping("/knowledge/{id}/activate")
+    @Transactional
+    public ApiResult<KnowledgeVersion> activateKnowledge(@PathVariable Long id) {
+        LoginUser user = dataScopeService.requireCurrentUser();
+        dataScopeService.requireDepartmentAdmin(user);
+
+        KnowledgeVersion kv = knowledgeMapper.selectById(id);
+        if (kv == null) throw new BizException(40423, HttpStatus.NOT_FOUND, "知识库版本不存在");
+        LocalDateTime now = LocalDateTime.now();
+        knowledgeMapper.update(null, new LambdaUpdateWrapper<KnowledgeVersion>()
+                .eq(KnowledgeVersion::getDepartmentId, user.getDepartmentId())
+                .set(KnowledgeVersion::getStatus, 0)
+                .set(KnowledgeVersion::getUpdatedAt, now));
+        kv.setStatus(1);
+        kv.setUpdatedAt(now);
+        knowledgeMapper.updateById(kv);
+
+        auditService.record(user.getUserId(), "KNOWLEDGE_ACTIVATE", "t_knowledge:" + id, kv.getVersion());
         return ApiResult.ok(kv);
     }
 
+    // ==================== AI 提示词版本管理与回滚（课次 13-14） ====================
     @GetMapping("/prompts")
     public ApiResult<List<AiPrompt>> listPrompts() {
         LoginUser user = dataScopeService.requireCurrentUser();
@@ -209,15 +317,22 @@ public class EducationTicketController {
     }
 
     @PostMapping("/prompts")
+    @Transactional
     public ApiResult<AiPrompt> createPrompt(@Valid @RequestBody CreatePromptReq req) {
         LoginUser user = dataScopeService.requireCurrentUser();
         dataScopeService.requireDepartmentAdmin(user);
 
         LocalDateTime now = LocalDateTime.now();
+        promptMapper.update(null, new LambdaUpdateWrapper<AiPrompt>()
+                .eq(AiPrompt::getDepartmentId, user.getDepartmentId())
+                .eq(AiPrompt::getStatus, 1)
+                .set(AiPrompt::getStatus, 0)
+                .set(AiPrompt::getUpdatedAt, now));
+
         AiPrompt p = new AiPrompt();
         p.setDepartmentId(user.getDepartmentId());
-        p.setVersion(req.version());
-        p.setBody(req.body());
+        p.setVersion(req.version().trim());
+        p.setBody(req.body().trim());
         p.setStatus(1);
         p.setCreatedAt(now);
         p.setUpdatedAt(now);
@@ -227,6 +342,28 @@ public class EducationTicketController {
         return ApiResult.ok(p);
     }
 
+    @PutMapping("/prompts/{id}/activate")
+    @Transactional
+    public ApiResult<AiPrompt> activatePrompt(@PathVariable Long id) {
+        LoginUser user = dataScopeService.requireCurrentUser();
+        dataScopeService.requireDepartmentAdmin(user);
+
+        AiPrompt p = promptMapper.selectById(id);
+        if (p == null) throw new BizException(40424, HttpStatus.NOT_FOUND, "提示词版本不存在");
+        LocalDateTime now = LocalDateTime.now();
+        promptMapper.update(null, new LambdaUpdateWrapper<AiPrompt>()
+                .eq(AiPrompt::getDepartmentId, user.getDepartmentId())
+                .set(AiPrompt::getStatus, 0)
+                .set(AiPrompt::getUpdatedAt, now));
+        p.setStatus(1);
+        p.setUpdatedAt(now);
+        promptMapper.updateById(p);
+
+        auditService.record(user.getUserId(), "PROMPT_ACTIVATE", "t_prompt:" + id, p.getVersion());
+        return ApiResult.ok(p);
+    }
+
+    // ==================== 人工咨询工单全生命周期 ====================
     @GetMapping("/tickets")
     public ApiResult<List<ConsultTicket>> listTickets() {
         LoginUser user = dataScopeService.requireCurrentUser();
@@ -264,7 +401,7 @@ public class EducationTicketController {
         t.setStaffId(binding.getStaffId());
         t.setQuestionId(req.questionId());
         t.setContent(req.content());
-        t.setState(0); // 待受理
+        t.setState(0);
         t.setTransferLog("[]");
         t.setCreatedAt(now);
         t.setUpdatedAt(now);
@@ -377,7 +514,9 @@ public class EducationTicketController {
 
     public record CreateKnowledgeReq(
             @NotBlank(message = "版本号不能为空") String version,
-            @NotBlank(message = "复核意见不能为空") String review
+            @NotBlank(message = "复核意见不能为空") String review,
+            List<Long> articleIds,
+            Map<String, String> snapshotOverrides
     ) {}
 
     public record CreatePromptReq(

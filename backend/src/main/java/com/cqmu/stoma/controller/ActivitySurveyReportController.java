@@ -204,6 +204,50 @@ public class ActivitySurveyReportController {
         return ApiResult.ok(reg);
     }
 
+    @GetMapping("/activities/{id}/registrations")
+    public ApiResult<List<Map<String, Object>>> listActivityRegistrations(@PathVariable Long id) {
+        LoginUser user = dataScopeService.requireCurrentUser();
+        dataScopeService.requireDepartmentAdmin(user);
+
+        List<ActivityRegistration> regs = registrationMapper.selectList(new LambdaQueryWrapper<ActivityRegistration>()
+                .eq(ActivityRegistration::getActivityId, id).orderByDesc(ActivityRegistration::getId));
+        Map<Long, Patient> pMap = new HashMap<>();
+        patientMapper.selectList(null).forEach(p -> pMap.put(p.getId(), p));
+
+        List<Map<String, Object>> rows = new ArrayList<>();
+        for (ActivityRegistration r : regs) {
+            Patient p = pMap.get(r.getPatientId());
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", r.getId());
+            m.put("activityId", r.getActivityId());
+            m.put("patientId", r.getPatientId());
+            m.put("patientName", p != null ? p.getName() : "");
+            m.put("fileNo", p != null ? p.getFileNo() : "");
+            m.put("status", r.getStatus());
+            m.put("attended", r.getAttended());
+            m.put("createdAt", r.getCreatedAt());
+            rows.add(m);
+        }
+        return ApiResult.ok(rows);
+    }
+
+    @PutMapping("/activities/{id}/summary")
+    public ApiResult<WelfareActivity> saveActivitySummary(
+            @PathVariable Long id,
+            @Valid @RequestBody ActivitySummaryReq req) {
+        LoginUser user = dataScopeService.requireCurrentUser();
+        dataScopeService.requireDepartmentAdmin(user);
+
+        WelfareActivity a = activityMapper.selectById(id);
+        if (a == null) throw new BizException(40412, HttpStatus.NOT_FOUND, "公益活动不存在");
+        a.setActualAt(req.actualAt() != null ? req.actualAt() : LocalDateTime.now());
+        a.setSummary(req.summary());
+        a.setUpdatedAt(LocalDateTime.now());
+        activityMapper.updateById(a);
+        auditService.record(user.getUserId(), "ACTIVITY_SUMMARY", "t_activity:" + id, req.summary());
+        return ApiResult.ok(a);
+    }
+
     @PutMapping("/registrations/{id}/attend")
     public ApiResult<ActivityRegistration> markAttendance(
             @PathVariable Long id,
@@ -245,6 +289,22 @@ public class ActivitySurveyReportController {
         surveyMapper.insert(st);
 
         auditService.record(user.getUserId(), "SURVEY_PUBLISH", "t_survey:" + st.getId(), req.title());
+        return ApiResult.ok(st);
+    }
+
+    @PutMapping("/surveys/{id}")
+    public ApiResult<SurveyTemplate> updateSurvey(@PathVariable Long id, @Valid @RequestBody UpdateSurveyReq req) {
+        LoginUser user = dataScopeService.requireCurrentUser();
+        dataScopeService.requireDepartmentAdmin(user);
+
+        SurveyTemplate st = surveyMapper.selectById(id);
+        if (st == null) throw new BizException(40425, HttpStatus.NOT_FOUND, "满意度问卷不存在");
+        if (req.title() != null && !req.title().isBlank()) st.setTitle(req.title().trim());
+        if (req.itemsJson() != null && !req.itemsJson().isBlank()) st.setItems(req.itemsJson());
+        if (req.status() != null) st.setStatus(req.status());
+        st.setUpdatedAt(LocalDateTime.now());
+        surveyMapper.updateById(st);
+        auditService.record(user.getUserId(), "SURVEY_UPDATE", "t_survey:" + id, "updated items/status");
         return ApiResult.ok(st);
     }
 
@@ -491,11 +551,18 @@ public class ActivitySurveyReportController {
 
     public record AttendReq(@NotNull(message = "到场状态不能为空") Integer attended) {}
 
+    public record ActivitySummaryReq(
+            LocalDateTime actualAt,
+            @NotBlank(message = "活动小结不能为空") String summary
+    ) {}
+
     public record CreateSurveyReq(
             @NotBlank(message = "问卷名称不能为空") String title,
             @NotBlank(message = "版本号不能为空") String version,
             @NotBlank(message = "题目JSON不能为空") String itemsJson
     ) {}
+
+    public record UpdateSurveyReq(String title, String itemsJson, Integer status) {}
 
     public record DispatchSurveyReq(
             @NotNull(message = "问卷ID不能为空") Long surveyId,

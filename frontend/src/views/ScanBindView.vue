@@ -31,9 +31,11 @@
             <van-cell title="码有效期" :value="preview.expiresAt" />
           </van-cell-group>
 
-          <div style="font-weight:700;color:#173a5e;margin:14px 0 6px;">第二步：核验真实信息并设置登录密码</div>
+          <div style="font-weight:700;color:#173a5e;margin:14px 0 6px;">第二步：核验身份、完善家属信息并设置登录密码</div>
           <van-field v-model="form.name" label="真实姓名" placeholder="如：周芳" />
           <van-field v-model="form.phone" label="完整手机" placeholder="如：13983116677" />
+          <van-field v-model="form.familyContact" label="家属/关系" placeholder="如：陈建国（配偶）" />
+          <van-field v-model="form.familyPhone" label="家属电话" placeholder="紧急联系人手机号" />
           <van-field v-model="form.password" type="password" label="设置密码" placeholder="至少 6 位登录密码" />
 
           <div style="margin-top:12px;display:flex;gap:8px;">
@@ -56,7 +58,7 @@ const router = useRouter()
 const store = useAppStore()
 const code = ref('STOMA2026')
 const preview = ref(null)
-const form = reactive({ name: '', phone: '', password: '' })
+const form = reactive({ name: '', phone: '', familyContact: '', familyPhone: '', password: '' })
 
 function doPreview() {
   const res = store.previewBindCode(code.value)
@@ -77,6 +79,8 @@ function testExpired() {
 function fillDemo() {
   form.name = '周芳'
   form.phone = '13983116677'
+  form.familyContact = '陈建国（配偶）'
+  form.familyPhone = '13983116688'
   form.password = '123456'
 }
 
