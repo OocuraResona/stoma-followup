@@ -14,7 +14,11 @@ export function setUnauthorizedHandler(fn) {
 }
 
 export function isLocalBackendEnv() {
-  return ['localhost', '127.0.0.1'].includes(window.location.hostname) || Boolean(import.meta.env.VITE_API_BASE)
+  if (import.meta.env.VITE_API_BASE) return true
+  const h = window.location.hostname
+  if (['localhost', '127.0.0.1'].includes(h)) return true
+  // 局域网 / 校园网 / 虚拟局域网 IP 访问时均通过 Vite /api 代理直连本机 Spring Boot 后端
+  return /^\d{1,3}(\.\d{1,3}){3}$/.test(h)
 }
 
 export function getSavedToken() {
