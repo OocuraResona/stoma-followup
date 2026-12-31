@@ -166,12 +166,12 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useAppStore } from '../../stores/appStore'
 import { backendApi, syncIfConnected } from '../../api/client'
 
-defineProps({ tab: { type: String, default: 'monitor' } })
+const props = defineProps({ tab: { type: String, default: 'monitor' } })
 const store = useAppStore()
 const activeSubTab = ref('plans')
 const planStateFilter = ref('')
@@ -256,28 +256,51 @@ const nurseStats = computed(() =>
   })
 )
 
-onMounted(async () => {
+async function loadTab(tabName) {
   try {
-    const r1 = await syncIfConnected(() => backendApi.listAdminFollowupPlans())
-    if (r1.synced && Array.isArray(r1.data)) remotePlans.value = r1.data
-    const r2 = await syncIfConnected(() => backendApi.listAdminFollowupRecords())
-    if (r2.synced && Array.isArray(r2.data)) remoteRecords.value = r2.data
-    const r3 = await syncIfConnected(() => backendApi.listNotices())
-    if (r3.synced && Array.isArray(r3.data) && r3.data.length > 0) {
-      store.notices = r3.data.map(n => ({
-        id: n.id,
-        userId: n.userId,
-        type: n.eventRef?.startsWith('TICKET') ? '咨询 24h 未受理超时' : (n.eventRef?.startsWith('PLAN') ? '随访到期提醒' : '宣教推送提醒'),
-        receiver: store.users.find(u => u.id === n.userId)?.displayName || ('用户#' + n.userId),
-        content: n.body,
-        status: n.state === 1 ? '已送达' : (n.state === 2 ? '投递失败' : '待发送'),
-        failReason: n.errorText || '',
-        retries: n.retries || 0,
-        createdAt: n.createdAt,
-      }))
+    if (tabName === 'approval') {
+      const r = await syncIfConnected(() => backendApi.listChanges())
+      if (r.synced && Array.isArray(r.data)) {
+        const stMap = { 0: '待审批', 1: '已批准', 2: '已驳回' }
+        store.changes = r.data.map(c => ({
+          id: c.id,
+          bindingId: c.bindingId,
+          patientId: c.patientId,
+          fromStaffId: c.fromStaffId,
+          targetStaffId: c.targetStaffId,
+          kind: c.kind === 0 ? '改绑主管医护' : '解除绑定',
+          reason: c.reason,
+          state: stMap[c.state] || '待审批',
+          opinion: c.opinion || '',
+          createdAt: String(c.createdAt || '').replace('T', ' ').slice(0, 16),
+        }))
+      }
+    } else {
+      const [r1, r2, r3] = await Promise.all([
+        syncIfConnected(() => backendApi.listAdminFollowupPlans()),
+        syncIfConnected(() => backendApi.listAdminFollowupRecords()),
+        syncIfConnected(() => backendApi.listNotices()),
+      ])
+      if (r1.synced && Array.isArray(r1.data)) remotePlans.value = r1.data
+      if (r2.synced && Array.isArray(r2.data)) remoteRecords.value = r2.data
+      if (r3.synced && Array.isArray(r3.data) && r3.data.length > 0) {
+        store.notices = r3.data.map(n => ({
+          id: n.id,
+          userId: n.userId,
+          type: n.eventRef?.startsWith('TICKET') ? '咨询 24h 未受理超时' : (n.eventRef?.startsWith('PLAN') ? '随访到期提醒' : '宣教推送提醒'),
+          receiver: store.users.find(u => u.id === n.userId)?.displayName || ('用户#' + n.userId),
+          content: n.body,
+          status: n.state === 1 ? '已送达' : (n.state === 2 ? '投递失败' : '待发送'),
+          failReason: n.errorText || '',
+          retries: n.retries || 0,
+          createdAt: String(n.createdAt || '').replace('T', ' ').slice(0, 16),
+        }))
+      }
     }
   } catch {}
-})
+}
+
+watch(() => props.tab, (t) => loadTab(t), { immediate: true })
 
 function stateTag(st) {
   return ({ '已访': 'success', '逾期': 'danger', '到期': 'warning', '暂停': 'info' })[st] || ''

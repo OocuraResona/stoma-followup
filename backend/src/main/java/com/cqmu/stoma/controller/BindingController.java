@@ -138,10 +138,16 @@ public class BindingController {
         BindCode bc = findValidBindCode(code);
         Patient p = patientMapper.selectById(bc.getPatientId());
         Staff s = staffMapper.selectById(bc.getStaffId());
+        String plainPhone = p != null ? CryptoUtil.decryptAesGcm(p.getPhone(), aesKey) : "";
+        String maskedName = (p != null && p.getName() != null && !p.getName().isEmpty())
+                ? p.getName().charAt(0) + "*" : "";
 
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("valid", true);
+        data.put("code", code.trim().toUpperCase());
         data.put("fileNo", p != null ? p.getFileNo() : "");
+        data.put("maskedName", maskedName);
+        data.put("maskedPhone", CryptoUtil.maskPhone(plainPhone));
         data.put("staffName", s != null ? s.getName() : "");
         data.put("expiresAt", bc.getExpiresAt());
         return ApiResult.ok(data);
@@ -243,13 +249,44 @@ public class BindingController {
     }
 
     @GetMapping("/changes")
-    public ApiResult<List<BindingChange>> listChanges() {
+    public ApiResult<List<Map<String, Object>>> listChanges() {
         LoginUser current = dataScopeService.requireCurrentUser();
         if (Integer.valueOf(0).equals(current.getScope())) {
             throw new BizException(40306, HttpStatus.FORBIDDEN, "患者端不可查询主管变更审批列表");
         }
-        return ApiResult.ok(changeMapper.selectList(
-                new LambdaQueryWrapper<BindingChange>().orderByDesc(BindingChange::getId)));
+        List<BindingChange> list = changeMapper.selectList(
+                new LambdaQueryWrapper<BindingChange>().orderByDesc(BindingChange::getId));
+        Map<Long, Binding> bindMap = new java.util.HashMap<>();
+        bindingMapper.selectList(null).forEach(b -> bindMap.put(b.getId(), b));
+        Map<Long, Patient> patMap = new java.util.HashMap<>();
+        patientMapper.selectList(null).forEach(p -> patMap.put(p.getId(), p));
+        Map<Long, Staff> staffMap = new java.util.HashMap<>();
+        staffMapper.selectList(null).forEach(s -> staffMap.put(s.getId(), s));
+
+        List<Map<String, Object>> rows = new java.util.ArrayList<>();
+        for (BindingChange c : list) {
+            Binding b = bindMap.get(c.getBindingId());
+            Patient p = b != null ? patMap.get(b.getPatientId()) : null;
+            Staff fromSt = b != null ? staffMap.get(b.getStaffId()) : null;
+            Staff toSt = c.getTargetStaffId() != null ? staffMap.get(c.getTargetStaffId()) : null;
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", c.getId());
+            m.put("bindingId", c.getBindingId());
+            m.put("patientId", p != null ? p.getId() : null);
+            m.put("fileNo", p != null ? p.getFileNo() : "");
+            m.put("patientName", p != null ? p.getName() : "");
+            m.put("fromStaffId", b != null ? b.getStaffId() : null);
+            m.put("fromStaffName", fromSt != null ? fromSt.getName() : "");
+            m.put("targetStaffId", c.getTargetStaffId());
+            m.put("targetStaffName", toSt != null ? toSt.getName() : "");
+            m.put("kind", c.getKind());
+            m.put("reason", c.getReason());
+            m.put("state", c.getState());
+            m.put("opinion", c.getOpinion());
+            m.put("createdAt", c.getCreatedAt());
+            rows.add(m);
+        }
+        return ApiResult.ok(rows);
     }
 
     @PostMapping("/changes")

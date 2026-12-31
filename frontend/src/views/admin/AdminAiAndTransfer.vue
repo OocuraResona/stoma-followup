@@ -129,7 +129,7 @@
     <!-- P-34 提示词工程、迭代优化与在线 RAG 调试台（课次 13-14 核心） -->
     <div v-else-if="tab === 'prompt'">
       <el-row :gutter="16">
-        <el-col :span="13">
+        <el-col :xs="24" :xl="13" :lg="13">
           <div class="page-card" style="margin-bottom:16px;">
             <div class="page-header-row">
               <div class="page-title-block">
@@ -142,7 +142,7 @@
               <el-form-item label="提示词正文（系统角色 + 知识库约束 + 医疗安全边界）">
                 <el-input v-model="newPrompt" type="textarea" rows="5" />
               </el-form-item>
-              <div style="display:flex;gap:8px;margin-bottom:14px;">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
                 <el-button type="primary" size="small" @click="savePrompt">发布并启用新版提示词</el-button>
                 <el-button size="small" plain @click="useDraftInDebug = true; runDebug()">用当前草稿在右侧调试</el-button>
               </div>
@@ -176,7 +176,7 @@
         </el-col>
 
         <!-- 右侧：在线 RAG 调试沙盒 -->
-        <el-col :span="11">
+        <el-col :xs="24" :xl="11" :lg="11">
           <div class="page-card">
             <div class="page-header-row">
               <div class="page-title-block">
@@ -192,7 +192,7 @@
             </div>
 
             <el-input v-model="debugQuestion" type="textarea" rows="3" placeholder="输入患者模拟提问..." style="margin-bottom:10px;" />
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
               <el-checkbox v-model="useDraftInDebug">使用左侧草稿提示词对比测试</el-checkbox>
               <el-button type="primary" :loading="debugging" @click="runDebug">运行 RAG 调试</el-button>
             </div>
@@ -285,12 +285,12 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useAppStore, EMERGENCY_KEYWORDS } from '../../stores/appStore'
-import { backendApi, syncIfConnected } from '../../api/client'
+import { backendApi, syncIfConnected, safeParseJson } from '../../api/client'
 
-defineProps({ tab: { type: String, default: 'kb' } })
+const props = defineProps({ tab: { type: String, default: 'kb' } })
 const store = useAppStore()
 
 const cfg = reactive({
@@ -322,20 +322,66 @@ const transRow = ref(null)
 const transTarget = ref(3)
 const transReason = ref('原负责医护外出，转派造口治疗师优先处理')
 
-onMounted(async () => {
+async function loadTab(tabName) {
   try {
     const rCfg = await syncIfConnected(() => backendApi.getAiConfig())
     if (rCfg.synced && rCfg.data) Object.assign(cfg, rCfg.data)
-    const rKb = await syncIfConnected(() => backendApi.listKnowledge())
-    if (rKb.synced && Array.isArray(rKb.data)) store.knowledge = rKb.data
-    const rPr = await syncIfConnected(() => backendApi.listPrompts())
-    if (rPr.synced && Array.isArray(rPr.data)) {
-      store.prompts = rPr.data
-      const active = rPr.data.find(p => p.status === 1) || rPr.data[0]
-      if (active) newPrompt.value = active.body
+
+    if (tabName === 'kb') {
+      const [rKb, rArt] = await Promise.all([
+        syncIfConnected(() => backendApi.listKnowledge()),
+        syncIfConnected(() => backendApi.listArticles()),
+      ])
+      if (rKb.synced && Array.isArray(rKb.data) && rKb.data.length > 0) {
+        store.knowledge = rKb.data.map(k => ({
+          ...k,
+          reviewer: '张敏（科室负责人）',
+          updatedAt: String(k.updatedAt || '').replace('T', ' ').slice(0, 16),
+        }))
+      }
+      if (rArt.synced && Array.isArray(rArt.data) && rArt.data.length > 0) {
+        const stMap = { 0: '草稿', 1: '已发布', 2: '已撤回' }
+        store.articles = rArt.data.map(a => ({
+          id: a.id, title: a.title, topic: a.topic, body: a.body,
+          status: stMap[a.state] || '草稿', attachmentName: '',
+          updatedAt: String(a.updatedAt || '').replace('T', ' ').slice(0, 16),
+        }))
+      }
+    } else if (tabName === 'prompt') {
+      const rPr = await syncIfConnected(() => backendApi.listPrompts())
+      if (rPr.synced && Array.isArray(rPr.data) && rPr.data.length > 0) {
+        store.prompts = rPr.data.map(p => ({ ...p, active: p.status === 1, content: p.body }))
+        const active = store.prompts.find(p => p.active) || store.prompts[0]
+        if (active) newPrompt.value = active.body
+      }
+    } else if (tabName === 'transfer') {
+      const rTk = await syncIfConnected(() => backendApi.listTickets())
+      if (rTk.synced && Array.isArray(rTk.data) && rTk.data.length > 0) {
+        const stMap = { 0: '待受理', 1: '已受理', 2: '已答复', 3: '已结束' }
+        store.tickets = rTk.data.map(t => {
+          const parsedLogs = safeParseJson(t.transferLog, [])
+          const formattedLogs = Array.isArray(parsedLogs)
+            ? parsedLogs.map(x => typeof x === 'string' ? x : `${store.getStaffName(x.fromStaffId)}→${store.getStaffName(x.toStaffId)}（${x.reason || ''}）`)
+            : []
+          return {
+            id: t.id,
+            patientId: t.patientId,
+            staffId: t.staffId,
+            questionId: t.questionId,
+            content: t.content,
+            state: stMap[t.state] || '待受理',
+            reply: t.reply || '',
+            transferLog: formattedLogs,
+            createdAt: String(t.createdAt || '').replace('T', ' ').slice(0, 16),
+            timeoutAlert: t.state === 0,
+          }
+        })
+      }
     }
   } catch {}
-})
+}
+
+watch(() => props.tab, (t) => loadTab(t), { immediate: true })
 
 async function saveModelConfig() {
   try {
@@ -375,20 +421,24 @@ function openBuildKb() {
 async function submitBuildKb() {
   if (!kbForm.version.trim() || !kbForm.articleIds.length) { ElMessage.warning('请填写版本号并至少勾选 1 篇已发布宣教'); return }
   try {
-    await syncIfConnected(() => backendApi.createKnowledge({
+    const r = await syncIfConnected(() => backendApi.createKnowledge({
       version: kbForm.version.trim(), review: kbForm.review.trim(), articleIds: kbForm.articleIds
     }))
-    store.knowledge.forEach(k => { k.status = '历史归档' })
-    const slices = kbForm.articleIds.map(id => {
-      const art = store.articles.find(a => a.id === id)
-      return { id: Date.now() + id, articleId: id, title: art?.title || '', topic: art?.topic || '', snapshot: art?.body || '' }
-    })
-    store.knowledge.unshift({
-      id: Date.now(), version: kbForm.version.trim(), articleIds: [...kbForm.articleIds],
-      status: '已发布', reviewer: '张敏（科室负责人）', review: kbForm.review.trim(),
-      updatedAt: '2026-12-31 09:30', sources: slices
-    })
-    store.logAudit('构建并发布知识库版本', `${kbForm.version}（${slices.length} 条切片）`)
+    if (r.synced) {
+      await loadTab('kb')
+    } else {
+      store.knowledge.forEach(k => { k.status = 0 })
+      const slices = kbForm.articleIds.map(id => {
+        const art = store.articles.find(a => a.id === id)
+        return { id: Date.now() + id, articleId: id, title: art?.title || '', topic: art?.topic || '', snapshot: art?.body || '' }
+      })
+      store.knowledge.unshift({
+        id: Date.now(), version: kbForm.version.trim(), articleIds: [...kbForm.articleIds],
+        status: 1, reviewer: '张敏（科室负责人）', review: kbForm.review.trim(),
+        updatedAt: '2026-12-31 09:30', sources: slices
+      })
+    }
+    store.logAudit('构建并发布知识库版本', `${kbForm.version}（${kbForm.articleIds.length} 条切片）`)
     ElMessage.success(`知识库 ${kbForm.version} 已构建并启用`)
     showBuildKb.value = false
   } catch (e) { ElMessage.error(e.message) }
@@ -402,7 +452,7 @@ function openSlices(row) {
 async function activateKb(row) {
   try {
     await syncIfConnected(() => backendApi.activateKnowledge(row.id))
-    store.knowledge.forEach(k => { k.status = k.id === row.id ? '已发布' : '历史归档' })
+    store.knowledge.forEach(k => { k.status = k.id === row.id ? 1 : 0 })
     store.logAudit('切换启用知识库版本', row.version)
     ElMessage.success(`已切换启用知识库版本 ${row.version}`)
   } catch (e) { ElMessage.error(e.message) }

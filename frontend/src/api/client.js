@@ -26,6 +26,20 @@ export function hasBackendAuth() {
   return Boolean(getSavedToken())
 }
 
+export function toIsoDateTime(str) {
+  if (!str) return null
+  const s = String(str).trim().replace(' ', 'T')
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(s)) return s.slice(0, 19)
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(s)) return s + ':00'
+  return s
+}
+
+export function safeParseJson(val, fallback) {
+  if (val === null || val === undefined) return fallback
+  if (typeof val !== 'string') return val
+  try { return JSON.parse(val) } catch { return fallback }
+}
+
 export async function apiRequest(path, { method = 'GET', body, token } = {}) {
   const headers = { 'Content-Type': 'application/json' }
   const authToken = token || getSavedToken()

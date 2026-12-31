@@ -250,11 +250,11 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import QRCode from 'qrcode'
 import { useAppStore, maskPhone } from '../../stores/appStore'
-import { backendApi, syncIfConnected } from '../../api/client'
+import { backendApi, syncIfConnected, toIsoDateTime, safeParseJson } from '../../api/client'
 
 const props = defineProps({ tab: { type: String, default: 'dept' } })
 const store = useAppStore()
@@ -283,22 +283,63 @@ function staffUsername(row) {
   return store.users.find(u => u.id === row.userId)?.username || `nurse_${row.staffNo.toLowerCase()}`
 }
 
-onMounted(async () => {
+async function loadTab(tabName) {
   try {
-    if (props.tab === 'dept') {
+    if (tabName === 'dept') {
       const r = await syncIfConnected(() => backendApi.listDepartments())
       if (r.synced && Array.isArray(r.data)) store.departments = r.data
-    } else if (props.tab === 'staff') {
+    } else if (tabName === 'staff') {
       const r = await syncIfConnected(() => backendApi.listStaff())
       if (r.synced && Array.isArray(r.data)) {
         store.staff = r.data.map(s => ({ ...s, deptId: s.departmentId, phone: s.phoneMasked }))
       }
-    } else if (props.tab === 'users') {
+    } else if (tabName === 'users') {
       const r = await syncIfConnected(() => backendApi.listUsers())
       if (r.synced && Array.isArray(r.data)) store.users = r.data
+    } else if (tabName === 'roles') {
+      const [rRoles, rGrants] = await Promise.all([
+        syncIfConnected(() => backendApi.listRoles()),
+        syncIfConnected(() => backendApi.listAuthorizations()),
+      ])
+      if (rRoles.synced && Array.isArray(rRoles.data)) {
+        const scopeLabel = { 0: '仅本人记录', 1: '本人主管患者 + 专项授权', 2: '本科室全局' }
+        store.roles = rRoles.data.map(r => ({
+          ...r,
+          scope: scopeLabel[r.scope] || String(r.scope),
+          menus: safeParseJson(r.menus, []),
+        }))
+      }
+      if (rGrants.synced && Array.isArray(rGrants.data)) {
+        store.grants = rGrants.data.map(g => ({
+          ...g,
+          expiresAt: String(g.expiresAt || '').replace('T', ' ').slice(0, 16),
+        }))
+      }
+    } else if (tabName === 'dict') {
+      const [rMethods, rAudits] = await Promise.all([
+        syncIfConnected(() => backendApi.listMethods()),
+        syncIfConnected(() => backendApi.listAudits()),
+      ])
+      if (rMethods.synced && Array.isArray(rMethods.data)) store.methods = rMethods.data
+      if (rAudits.synced && Array.isArray(rAudits.data)) {
+        store.audits = rAudits.data.map(a => {
+          const det = safeParseJson(a.detail, null)
+          const summary = det && typeof det === 'object' ? (det.summary || JSON.stringify(det)) : String(a.detail || '')
+          const u = store.users.find(x => x.id === a.userId)
+          return {
+            id: a.id,
+            time: String(a.createdAt || '').replace('T', ' ').slice(0, 16),
+            actor: u ? `${u.displayName}（${u.username}）` : `用户#${a.userId}`,
+            action: a.event,
+            target: `${a.objectRef} · ${summary}`,
+          }
+        })
+      }
     }
   } catch {}
-})
+}
+
+watch(() => props.tab, (t) => loadTab(t), { immediate: true })
 
 async function openStaffQr(row) {
   qrStaff.value = row
@@ -402,11 +443,14 @@ async function resetPwd(row) {
 async function saveGrant() {
   if (!grantForm.reason.trim()) { ElMessage.warning('请填写专项授权原因'); return }
   try {
-    const iso = grantForm.expiresAt.includes('T') ? grantForm.expiresAt : grantForm.expiresAt.replace(' ', 'T') + ':00'
-    await syncIfConnected(() => backendApi.grantAuthorization({
-      patientId: grantForm.patientId, staffId: grantForm.staffId, expiresAt: iso, reason: grantForm.reason.trim()
+    const r = await syncIfConnected(() => backendApi.grantAuthorization({
+      patientId: grantForm.patientId, staffId: grantForm.staffId,
+      expiresAt: toIsoDateTime(grantForm.expiresAt), reason: grantForm.reason.trim()
     }))
-    store.grants.unshift({ id: Date.now(), ...grantForm, grantorId: 1, status: 1, createdAt: '2026-12-31 09:00' })
+    store.grants.unshift({
+      id: r.synced ? r.data.id : Date.now(),
+      ...grantForm, grantorId: 1, status: 1, createdAt: '2026-12-31 09:30'
+    })
     store.logAudit('签发限时专项授权', `患者#${grantForm.patientId} -> ${store.getStaffName(grantForm.staffId)}`)
     ElMessage.success('专项授权已生效')
     showGrant.value = false

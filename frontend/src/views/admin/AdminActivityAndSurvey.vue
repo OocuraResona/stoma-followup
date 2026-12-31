@@ -16,7 +16,7 @@
         <el-table-column prop="startsAt" label="计划时间" width="135" />
         <el-table-column prop="signupDeadline" label="报名截止" width="135" />
         <el-table-column label="报名 / 名额" width="95">
-          <template #default="{ row }">{{ activeRegCount(row.id) }} / {{ row.capacity }}</template>
+          <template #default="{ row }">{{ row.signedCount ?? activeRegCount(row.id) }} / {{ row.capacity }}</template>
         </el-table-column>
         <el-table-column label="状态" width="85">
           <template #default="{ row }"><el-tag size="small" :type="row.status === '已结束' ? 'success' : 'primary'">{{ row.status }}</el-tag></template>
@@ -79,7 +79,7 @@
           <el-descriptions :column="2" border size="small" style="margin-bottom:14px;">
             <el-descriptions-item label="举办地点">{{ showcaseAct.location }}</el-descriptions-item>
             <el-descriptions-item label="实际开展">{{ showcaseAct.actualAt || showcaseAct.startsAt }}</el-descriptions-item>
-            <el-descriptions-item label="有效报名人数">{{ activeRegCount(showcaseAct.id) }} / {{ showcaseAct.capacity }} 人</el-descriptions-item>
+            <el-descriptions-item label="有效报名人数">{{ showcaseAct.signedCount ?? activeRegCount(showcaseAct.id) }} / {{ showcaseAct.capacity }} 人</el-descriptions-item>
             <el-descriptions-item label="现场签到人数">{{ attendedCount(showcaseAct.id) }} 人</el-descriptions-item>
           </el-descriptions>
           <div style="background:#f4f9fc;border-left:4px solid #087b76;padding:12px 14px;border-radius:6px;line-height:1.7;color:#1f3a52;">
@@ -206,12 +206,12 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed } from 'vue'
+import { ref, reactive, computed, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useAppStore } from '../../stores/appStore'
-import { backendApi, syncIfConnected } from '../../api/client'
+import { backendApi, syncIfConnected, toIsoDateTime, safeParseJson } from '../../api/client'
 
-defineProps({ tab: { type: String, default: 'activity' } })
+const props = defineProps({ tab: { type: String, default: 'activity' } })
 const store = useAppStore()
 
 // Activity state
@@ -234,6 +234,48 @@ const sqForm = reactive({ qid: '', type: 'single', text: '', required: true, opt
 const showNewSurvey = ref(false)
 const newSurveyForm = reactive({ title: '', version: 'v1.0' })
 
+async function loadTab(tabName) {
+  try {
+    if (tabName === 'activity') {
+      const r = await syncIfConnected(() => backendApi.listActivities())
+      if (r.synced && Array.isArray(r.data) && r.data.length > 0) {
+        store.activities = r.data.map(item => {
+          const a = item.activity || item
+          return {
+            id: a.id,
+            deptId: a.departmentId || 1,
+            title: a.title,
+            location: a.location,
+            startsAt: String(a.startsAt || '').replace('T', ' ').slice(0, 16),
+            signupDeadline: String(a.signupDeadline || '').replace('T', ' ').slice(0, 16),
+            capacity: a.capacity,
+            signedCount: item.signedCount ?? 0,
+            status: a.actualAt ? '已结束' : (a.status === 1 ? '报名中' : '已停用'),
+            actualAt: a.actualAt ? String(a.actualAt).replace('T', ' ').slice(0, 16) : '',
+            summary: a.summary || '',
+          }
+        })
+      }
+    } else {
+      const r = await syncIfConnected(() => backendApi.listSurveys())
+      if (r.synced && Array.isArray(r.data) && r.data.length > 0) {
+        store.surveys = r.data.map(s => ({
+          id: s.id,
+          version: String(s.version).startsWith('v') ? s.version : `v${s.version}`,
+          title: s.title,
+          status: s.status === 1 ? '已发布' : '已停用',
+          questions: safeParseJson(s.items, []),
+        }))
+        if (!store.surveys.some(x => x.id === selectedSurveyId.value)) {
+          selectedSurveyId.value = store.surveys[0].id
+        }
+      }
+    }
+  } catch {}
+}
+
+watch(() => props.tab, (t) => loadTab(t), { immediate: true })
+
 function activeRegCount(actId) {
   return store.registrations.filter(r => r.activityId === actId && r.status === 1).length
 }
@@ -244,12 +286,11 @@ function attendedCount(actId) {
 async function saveAct() {
   if (!actForm.title || !actForm.location) { ElMessage.warning('主题和地点必填'); return }
   try {
-    const toIso = (s) => (s.includes('T') ? s : s.replace(' ', 'T') + ':00')
     const r = await syncIfConnected(() => backendApi.createActivity({
       title: actForm.title, location: actForm.location,
-      startsAt: toIso(actForm.startsAt), signupDeadline: toIso(actForm.signupDeadline), capacity: actForm.capacity
+      startsAt: toIsoDateTime(actForm.startsAt), signupDeadline: toIsoDateTime(actForm.signupDeadline), capacity: actForm.capacity
     }))
-    store.activities.unshift({ id: r.synced ? r.data.id : Date.now(), deptId: 1, ...actForm, status: '报名中', actualAt: '', summary: '' })
+    store.activities.unshift({ id: r.synced ? r.data.id : Date.now(), deptId: 1, ...actForm, signedCount: 0, status: '报名中', actualAt: '', summary: '' })
     store.logAudit('发布公益活动', actForm.title)
     ElMessage.success('活动已发布至患者端 H5（P-08）')
     showAct.value = false
@@ -294,8 +335,9 @@ function openSummary(row) {
 
 async function saveSummary() {
   try {
-    const iso = sumForm.actualAt.includes('T') ? sumForm.actualAt : sumForm.actualAt.replace(' ', 'T') + ':00'
-    await syncIfConnected(() => backendApi.saveActivitySummary(sumForm.act.id, { actualAt: iso, summary: sumForm.summary }))
+    await syncIfConnected(() => backendApi.saveActivitySummary(sumForm.act.id, {
+      actualAt: toIsoDateTime(sumForm.actualAt), summary: sumForm.summary
+    }))
     sumForm.act.actualAt = sumForm.actualAt
     sumForm.act.summary = sumForm.summary
     sumForm.act.status = '已结束'
@@ -373,14 +415,20 @@ async function saveNewSurvey() {
   } catch (e) { ElMessage.error(e.message) }
 }
 
-function publishSurveyVersion() {
+async function publishSurveyVersion() {
   const cur = currentSurvey.value
-  const nextMinor = Number((cur.version || 'v1.0').split('.')[1] || 0) + 1
-  const newVer = `v1.${nextMinor}`
-  const clone = { ...JSON.parse(JSON.stringify(cur)), id: Date.now(), version: newVer }
-  store.surveys.unshift(clone)
-  selectedSurveyId.value = clone.id
-  store.logAudit('发布满意度问卷新版本', newVer)
-  ElMessage.success(`已发布满意度问卷 ${newVer}，医护端 P-22 可立即选用`)
+  const parts = String(cur.version || 'v1.0').replace(/^v/, '').split('.')
+  const nextMinor = (Number(parts[1] || 0)) + 1
+  const newVer = `v${parts[0] || 1}.${nextMinor}`
+  try {
+    const r = await syncIfConnected(() => backendApi.createSurvey({
+      title: cur.title, version: newVer, itemsJson: JSON.stringify(cur.questions || [])
+    }))
+    const clone = { ...JSON.parse(JSON.stringify(cur)), id: r.synced ? r.data.id : Date.now(), version: newVer }
+    store.surveys.unshift(clone)
+    selectedSurveyId.value = clone.id
+    store.logAudit('发布满意度问卷新版本', newVer)
+    ElMessage.success(`已发布满意度问卷 ${newVer}，医护端 P-22 可立即选用`)
+  } catch (e) { ElMessage.error(e.message) }
 }
 </script>

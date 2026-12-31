@@ -183,12 +183,12 @@
 </template>
 
 <script setup>
-import { ref, reactive } from 'vue'
+import { ref, reactive, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useAppStore } from '../../stores/appStore'
-import { backendApi, syncIfConnected } from '../../api/client'
+import { backendApi, syncIfConnected, safeParseJson } from '../../api/client'
 
-defineProps({ tab: { type: String, default: 'scale' } })
+const props = defineProps({ tab: { type: String, default: 'scale' } })
 const store = useAppStore()
 
 // Scale & items state
@@ -208,6 +208,59 @@ const showPushDlg = ref(false)
 const pushArticleRow = ref(null)
 const pushPatientId = ref(1)
 const showPushHistory = ref(false)
+
+async function loadTab(tabName) {
+  try {
+    if (tabName === 'scale') {
+      const r = await syncIfConnected(() => backendApi.listScales())
+      if (r.synced && Array.isArray(r.data) && r.data.length > 0) {
+        store.scales = r.data.map(sc => {
+          const rules = safeParseJson(sc.rules, {})
+          const items = safeParseJson(sc.items, [])
+          return {
+            id: sc.id,
+            code: sc.code,
+            version: Number(sc.version) || sc.version,
+            name: sc.name,
+            scorable: !!rules.scorable,
+            status: sc.status === 1 ? '已发布' : '已停用',
+            desc: rules.note || (rules.scorable ? `分维度独立计分（量程 ${rules.scale || '0-4'}），严禁跨表累加` : '定性评估表不算分'),
+            items: Array.isArray(items) ? items : [],
+          }
+        })
+      }
+    } else {
+      const [rArt, rPush] = await Promise.all([
+        syncIfConnected(() => backendApi.listArticles()),
+        syncIfConnected(() => backendApi.listPushes()),
+      ])
+      if (rArt.synced && Array.isArray(rArt.data) && rArt.data.length > 0) {
+        const stMap = { 0: '草稿', 1: '已发布', 2: '已撤回' }
+        store.articles = rArt.data.map(a => ({
+          id: a.id,
+          title: a.title,
+          topic: a.topic,
+          body: a.body,
+          status: stMap[a.state] || '草稿',
+          attachmentName: '',
+          updatedAt: String(a.updatedAt || '').replace('T', ' ').slice(0, 16),
+        }))
+      }
+      if (rPush.synced && Array.isArray(rPush.data)) {
+        store.pushes = rPush.data.map(p => ({
+          id: p.id,
+          articleId: p.articleId,
+          patientId: p.patientId,
+          staffId: p.staffId,
+          pushedAt: String(p.createdAt || '').replace('T', ' ').slice(0, 16),
+          readAt: p.readAt ? String(p.readAt).replace('T', ' ').slice(0, 16) : '',
+        }))
+      }
+    }
+  } catch {}
+}
+
+watch(() => props.tab, (t) => loadTab(t), { immediate: true })
 
 function openNewScale() {
   Object.assign(scaleForm, { code: `0${store.scales.length + 1}`, name: '', scorable: true, desc: '' })
@@ -290,10 +343,24 @@ async function deleteQuestion(idx) {
   ElMessage.warning('题目已移除')
 }
 
-function bumpScale(row) {
-  row.version += 1
-  store.logAudit('发布量表新版本', `${row.name} -> v${row.version}`)
-  ElMessage.success(`已发布 ${row.name} v${row.version}，历史记录保持原版不变`)
+async function bumpScale(row) {
+  const nextVer = (Number(row.version) || 1) + 1
+  try {
+    const r = await syncIfConnected(() => backendApi.createScale({
+      code: String(row.code),
+      version: String(nextVer),
+      name: row.name,
+      itemsJson: JSON.stringify(row.items || []),
+      rulesJson: JSON.stringify({ scorable: !!row.scorable, crossSum: false, note: row.desc || '' }),
+    }))
+    if (r.synced) {
+      await loadTab('scale')
+    } else {
+      row.version = nextVer
+    }
+    store.logAudit('发布量表新版本', `${row.name} -> v${nextVer}`)
+    ElMessage.success(`已发布 ${row.name} v${nextVer}，历史记录保持原版不变`)
+  } catch (e) { ElMessage.error(e.message) }
 }
 
 function openNewArt() {
@@ -349,9 +416,9 @@ function openPush(row) {
 async function doPush() {
   if (!pushArticleRow.value) return
   try {
-    await syncIfConnected(() => backendApi.pushArticle(pushArticleRow.value.id, pushPatientId.value))
+    const r = await syncIfConnected(() => backendApi.pushArticle(pushArticleRow.value.id, pushPatientId.value))
     store.pushes.unshift({
-      id: Date.now(), articleId: pushArticleRow.value.id, patientId: pushPatientId.value,
+      id: r.synced ? r.data.id : Date.now(), articleId: pushArticleRow.value.id, patientId: pushPatientId.value,
       staffId: 1, pushedAt: '2026-12-31 09:25', readAt: ''
     })
     store.logAudit('定向推送宣教资料', `${pushArticleRow.value.title} -> 患者#${pushPatientId.value}`)

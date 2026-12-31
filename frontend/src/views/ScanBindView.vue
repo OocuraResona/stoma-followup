@@ -53,14 +53,37 @@ import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { showSuccessToast, showFailToast } from 'vant'
 import { useAppStore } from '../stores/appStore'
+import { backendApi, setSavedToken } from '../api/client'
 
 const router = useRouter()
 const store = useAppStore()
 const code = ref('STOMA2026')
 const preview = ref(null)
 const form = reactive({ name: '', phone: '', familyContact: '', familyPhone: '', password: '' })
+const isLocalMode = () => ['localhost', '127.0.0.1'].includes(window.location.hostname) || Boolean(import.meta.env.VITE_API_BASE)
 
-function doPreview() {
+async function doPreview() {
+  if (isLocalMode()) {
+    try {
+      const data = await backendApi.verifyBindCode(code.value.trim())
+      preview.value = {
+        code: data.code || code.value.trim().toUpperCase(),
+        fileNo: data.fileNo,
+        maskedName: data.maskedName || '患者*',
+        maskedPhone: data.maskedPhone || '139****6677',
+        staffName: data.staffName,
+        expiresAt: String(data.expiresAt || '').replace('T', ' ').slice(0, 16),
+      }
+      showSuccessToast('已从后端读取脱敏档案')
+      return
+    } catch (e) {
+      if (e.message && !e.message.includes('Failed to fetch')) {
+        preview.value = null
+        showFailToast(e.message)
+        return
+      }
+    }
+  }
   const res = store.previewBindCode(code.value)
   if (!res.ok) {
     preview.value = null
@@ -84,7 +107,35 @@ function fillDemo() {
   form.password = '123456'
 }
 
-function doConfirm() {
+async function doConfirm() {
+  if (isLocalMode()) {
+    try {
+      const phone = form.phone.trim()
+      const data = await backendApi.activatePatient({
+        code: code.value.trim(),
+        patientName: form.name.trim(),
+        phoneLast4: phone.slice(-4),
+        username: phone,
+        password: form.password,
+        familyContact: form.familyContact.trim(),
+        familyPhone: form.familyPhone.trim(),
+      })
+      setSavedToken(data.token)
+      store.session = {
+        loggedIn: true, userId: data.userId, username: phone, roleCode: 'patient',
+        roleName: '造口术后患者', displayName: form.name.trim(), staffId: null, patientId: data.patientId, largeFont: false
+      }
+      store.persist()
+      showSuccessToast(`账号 ${phone} 已落库激活并登录！`)
+      router.push('/patient/home')
+      return
+    } catch (e) {
+      if (e.message && !e.message.includes('Failed to fetch')) {
+        showFailToast(e.message)
+        return
+      }
+    }
+  }
   const res = store.confirmScanBind({ code: code.value, ...form })
   if (!res.ok) {
     showFailToast(res.msg)

@@ -4,6 +4,9 @@ SET NAMES utf8mb4;
 
 UPDATE `t_article` SET `state` = 1 WHERE `id` IN (1, 2);
 
+INSERT IGNORE INTO `t_article` (`id`, `department_id`, `topic`, `title`, `body`, `state`, `deleted`) VALUES
+(3, 1, '并发症预防', '造口周围刺激性皮炎居家识别与处理（草稿）', '若造口周围皮肤出现发红、灼痛或破溃，应检查底盘剪口是否过大，可使用造口护肤粉与无痛皮肤保护膜，持续不缓解须线上咨询或门诊处理。', 0, 0);
+
 INSERT IGNORE INTO `t_activity` (`id`, `department_id`, `title`, `location`, `starts_at`, `signup_deadline`, `capacity`, `actual_at`, `summary`, `status`) VALUES
 (2, 1, '造口居家皮肤护理实操工作坊', '肠外科造口门诊示教室', '2027-01-14 14:30:00', '2027-01-12 18:00:00', 15, NULL, NULL, 1);
 
