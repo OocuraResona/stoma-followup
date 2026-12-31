@@ -17,7 +17,15 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * 患者数据范围隔离守卫（对应系统设计说明书 scope=0本人 / 1主管患者+未绑定本人建档+限时授权 / 2本科室）
+ * 患者数据范围隔离守卫（项目的“防越权防火墙”）
+ * 作用：确保不同角色只能看到自己权限范围内的患者数据，绝不越权！
+ * 三档规则（对应 t_role.scope）：
+ * - scope = 0（患者账号）：只能看 patient.userId == 自己的档案；
+ * - scope = 1（医护账号）：满足以下三条之一即可看：
+ *      ① t_binding 表里当前有效绑定（active_slot=1）的主管患者；
+ *      ② 尚未绑定任何人、且建档人是自己的患者；
+ *      ③ t_patient_grant 表里管理员审批过、尚未过期的限时专项授权患者；
+ * - scope = 2（科室负责人/管理员账号）：可以看本科室全部患者档案。
  */
 @Service
 public class DataScopeService {

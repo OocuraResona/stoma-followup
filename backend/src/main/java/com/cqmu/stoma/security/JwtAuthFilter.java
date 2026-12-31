@@ -27,6 +27,15 @@ import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * JWT 请求认证过滤器（项目的“验票员”）
+ * 前端每次发请求都会在请求头带上 Authorization: Bearer <JWT令牌>。
+ * 这个过滤器会在进入 Controller 之前拦截每个请求，做 4 步检查：
+ * 1. 解析并验证 JWT 签名是否合法、有没有被篡改；
+ * 2. 计算令牌的 SHA-256 指纹去查 t_session 表，确认没有退出登录/没有被管理员踢下线/没有过期；
+ * 3. 查 t_user、t_role 以及关联的 t_staff 或 t_patient，组装出当前登录人身份对象 LoginUser；
+ * 4. 把 LoginUser 放进 Spring Security 上下文，后面的 Controller 就能直接知道“当前是谁在操作”。
+ */
 @Component
 public class JwtAuthFilter extends OncePerRequestFilter {
     private final JwtTokenProvider jwtTokenProvider;

@@ -21,6 +21,15 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
+/**
+ * Spring Security 安全配置（项目的“大门保安规则”）
+ * 核心职责：
+ * 1. 定义密码加密方式为 BCrypt（行业标准加盐不可逆散列）；
+ * 2. 配置无状态 JWT 认证（关闭传统的 Session/Cookie）；
+ * 3. 规定哪些接口不用登录就能访问（健康检查、登录、患者首次扫码核验），其余全部必须带令牌；
+ * 4. 允许本地前端（localhost/127.0.0.1）跨域调用后端接口；
+ * 5. 把我们的 JwtAuthFilter（验票员）插到系统默认过滤器之前。
+ */
 @Configuration
 public class SecurityConfig {
     private final JwtAuthFilter jwtAuthFilter;
