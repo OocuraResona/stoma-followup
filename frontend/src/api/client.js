@@ -200,4 +200,7 @@ export const backendApi = {
   listNotices: () => apiRequest('/api/v1/notices'),
   retryNotice: (id) => apiRequest(`/api/v1/notices/${id}/retry`, { method: 'POST' }),
   listAudits: () => apiRequest('/api/v1/audits'),
+
+  // 实训演示专用：管理员一键自动重导 db/init.sql + patch_demo_data.sql 恢复 MySQL 初始状态
+  resetDemoDatabase: () => apiRequest('/api/v1/admin/demo/reset', { method: 'POST' }),
 }

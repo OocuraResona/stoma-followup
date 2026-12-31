@@ -13,3 +13,5 @@ spring:
 stoma:
   ai:
     api-key: ""
+  demo:
+    reset-enabled: false
