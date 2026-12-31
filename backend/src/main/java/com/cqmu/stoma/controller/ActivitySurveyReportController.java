@@ -98,10 +98,18 @@ public class ActivitySurveyReportController {
             Long activeCount = registrationMapper.selectCount(new LambdaQueryWrapper<ActivityRegistration>()
                     .eq(ActivityRegistration::getActivityId, a.getId())
                     .eq(ActivityRegistration::getStatus, 1));
+            ActivityRegistration myReg = user.getPatientId() == null ? null
+                    : registrationMapper.selectOne(new LambdaQueryWrapper<ActivityRegistration>()
+                    .eq(ActivityRegistration::getActivityId, a.getId())
+                    .eq(ActivityRegistration::getPatientId, user.getPatientId())
+                    .eq(ActivityRegistration::getStatus, 1)
+                    .last("LIMIT 1"));
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("activity", a);
             row.put("signedCount", activeCount == null ? 0 : activeCount);
             row.put("remainingSlots", Math.max(0, a.getCapacity() - (activeCount == null ? 0 : activeCount.intValue())));
+            row.put("mySigned", myReg != null);
+            row.put("myAttended", myReg != null && Integer.valueOf(1).equals(myReg.getAttended()));
             result.add(row);
         }
         return ApiResult.ok(result);
@@ -324,6 +332,74 @@ public class ActivitySurveyReportController {
         }
         return ApiResult.ok(invitationMapper.selectList(new LambdaQueryWrapper<SurveyInvitation>()
                 .orderByDesc(SurveyInvitation::getId)));
+    }
+
+    /**
+     * 问卷发放明细视图（含患者信息、问卷标题/版本与是否已作答回执），供医护端 P-22 与患者端 P-09 使用
+     */
+    @GetMapping("/invitations/enriched")
+    public ApiResult<List<Map<String, Object>>> listEnrichedInvitations() {
+        LoginUser user = dataScopeService.requireCurrentUser();
+        List<SurveyInvitation> invs;
+        if (Integer.valueOf(0).equals(user.getScope())) {
+            if (user.getPatientId() == null) return ApiResult.ok(List.of());
+            List<Long> sids = surgeryMapper.selectList(new LambdaQueryWrapper<Surgery>()
+                    .eq(Surgery::getPatientId, user.getPatientId())).stream().map(Surgery::getId).toList();
+            if (sids.isEmpty()) return ApiResult.ok(List.of());
+            List<Long> pids = planMapper.selectList(new LambdaQueryWrapper<FollowupPlan>()
+                    .in(FollowupPlan::getSurgeryId, sids)).stream().map(FollowupPlan::getId).toList();
+            if (pids.isEmpty()) return ApiResult.ok(List.of());
+            invs = invitationMapper.selectList(new LambdaQueryWrapper<SurveyInvitation>()
+                    .in(SurveyInvitation::getFollowupPlanId, pids).orderByDesc(SurveyInvitation::getId));
+        } else {
+            invs = invitationMapper.selectList(new LambdaQueryWrapper<SurveyInvitation>()
+                    .orderByDesc(SurveyInvitation::getId));
+        }
+        if (invs.isEmpty()) return ApiResult.ok(List.of());
+
+        Map<Long, SurveyTemplate> surveyMap = new HashMap<>();
+        surveyMapper.selectList(null).forEach(s -> surveyMap.put(s.getId(), s));
+        Map<Long, FollowupPlan> planMap = new HashMap<>();
+        planMapper.selectList(null).forEach(p -> planMap.put(p.getId(), p));
+        Map<Long, Surgery> surgeryMap = new HashMap<>();
+        surgeryMapper.selectList(null).forEach(s -> surgeryMap.put(s.getId(), s));
+        Map<Long, Patient> patientMap = new HashMap<>();
+        patientMapper.selectList(null).forEach(p -> patientMap.put(p.getId(), p));
+        Map<Long, SurveyResponse> respByInv = new HashMap<>();
+        responseMapper.selectList(null).forEach(r -> respByInv.put(r.getInvitationId(), r));
+
+        List<Map<String, Object>> rows = new ArrayList<>();
+        for (SurveyInvitation inv : invs) {
+            SurveyTemplate sv = surveyMap.get(inv.getSurveyId());
+            FollowupPlan pl = planMap.get(inv.getFollowupPlanId());
+            Surgery sg = pl != null ? surgeryMap.get(pl.getSurgeryId()) : null;
+            Patient pt = sg != null ? patientMap.get(sg.getPatientId()) : null;
+            SurveyResponse resp = respByInv.get(inv.getId());
+            if (Integer.valueOf(1).equals(user.getScope()) && pt != null) {
+                try {
+                    dataScopeService.assertCanAccessPatient(user, pt);
+                } catch (BizException ignored) {
+                    continue;
+                }
+            }
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", inv.getId());
+            m.put("surveyId", inv.getSurveyId());
+            m.put("surveyTitle", sv != null ? sv.getTitle() : "");
+            m.put("surveyVersion", sv != null ? sv.getVersion() : "");
+            m.put("surveyItems", sv != null ? sv.getItems() : "[]");
+            m.put("followupPlanId", inv.getFollowupPlanId());
+            m.put("patientId", pt != null ? pt.getId() : null);
+            m.put("patientName", pt != null ? pt.getName() : "");
+            m.put("fileNo", pt != null ? pt.getFileNo() : "");
+            m.put("staffId", inv.getStaffId());
+            m.put("sentAt", inv.getSentAt());
+            m.put("responded", resp != null);
+            m.put("submittedAt", resp != null ? resp.getSubmittedAt() : null);
+            m.put("answers", resp != null ? resp.getAnswers() : null);
+            rows.add(m);
+        }
+        return ApiResult.ok(rows);
     }
 
     @PostMapping("/invitations")

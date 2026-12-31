@@ -15,8 +15,9 @@ import PatientTickets from '../views/patient/PatientTickets.vue'
 import PatientActivities from '../views/patient/PatientActivities.vue'
 import PatientSurvey from '../views/patient/PatientSurvey.vue'
 import PatientReport from '../views/patient/PatientReport.vue'
+import PatientProfile from '../views/patient/PatientProfile.vue'
 
-// Nurse Desktop Web (P-11..P-23)
+// Nurse Desktop Web (P-11..P-23 + 个人中心)
 import NurseWorkbench from '../views/nurse/NurseWorkbench.vue'
 import NursePatients from '../views/nurse/NursePatients.vue'
 import NursePreVisit from '../views/nurse/NursePreVisit.vue'
@@ -25,6 +26,7 @@ import NurseFollowupList from '../views/nurse/NurseFollowupList.vue'
 import NurseExecute from '../views/nurse/NurseExecute.vue'
 import NurseTickets from '../views/nurse/NurseTickets.vue'
 import NurseSurveyAndReport from '../views/nurse/NurseSurveyAndReport.vue'
+import NurseProfile from '../views/nurse/NurseProfile.vue'
 
 // Admin Desktop Web (P-24..P-38)
 import AdminOrgAuth from '../views/admin/AdminOrgAuth.vue'
@@ -54,6 +56,7 @@ const routes = [
       { path: 'activities', name: 'P-08', component: PatientActivities, meta: { title: '公益活动 · P-08' } },
       { path: 'survey', name: 'P-09', component: PatientSurvey, meta: { title: '填写满意度问卷 · P-09' } },
       { path: 'report', name: 'P-10', component: PatientReport, meta: { title: '康复报告 · P-10' } },
+      { path: 'profile', name: 'PatientProfile', component: PatientProfile, meta: { title: '个人中心 · 我的' } },
     ]
   },
 
@@ -77,6 +80,7 @@ const routes = [
       { path: 'tickets', name: 'P-21', component: NurseTickets, meta: { title: '咨询待办', code: 'P-21' } },
       { path: 'survey-send', name: 'P-22', component: NurseSurveyAndReport, props: { tab: 'survey' }, meta: { title: '发放满意度问卷', code: 'P-22' } },
       { path: 'report-gen', name: 'P-23', component: NurseSurveyAndReport, props: { tab: 'report' }, meta: { title: '生成康复报告', code: 'P-23' } },
+      { path: 'profile', name: 'NurseProfile', component: NurseProfile, meta: { title: '个人中心与二维码', code: '个人中心' } },
     ]
   },
 

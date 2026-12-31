@@ -4,8 +4,8 @@
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
         <div style="display:flex;align-items:center;gap:10px;">
           <b>当前操作患者：</b>
-          <el-select v-model="patientId" size="small" style="width:220px;">
-            <el-option v-for="p in store.visiblePatients" :key="p.id" :label="`${p.fileNo} · ${p.name}`" :value="p.id" />
+          <el-select v-model="patientId" size="small" style="width:220px;" @change="loadPatientData">
+            <el-option v-for="p in patients" :key="p.id" :label="`${p.fileNo} · ${p.name}`" :value="p.id" />
           </el-select>
         </div>
         <el-button-group size="small">
@@ -31,16 +31,16 @@
         <el-form-item label="心理与支持" required><el-input v-model="assForm.psychState" /></el-form-item>
         <el-form-item label="自理能力" required><el-input v-model="assForm.selfCare" /></el-form-item>
         <el-form-item label="综合评估意见" required><el-input v-model="assForm.opinion" type="textarea" rows="2" /></el-form-item>
-        <el-form-item v-if="patientAssessments.length > 0" label="修订原因" required>
+        <el-form-item v-if="assessments.length > 0" label="修订原因" required>
           <el-input v-model="assForm.revisionReason" placeholder="已有评估记录，保存新版本须注明修订原因" />
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" @click="saveAssessment">保存访前评估（v{{ patientAssessments.length + 1 }}）</el-button>
+          <el-button type="primary" @click="saveAssessment">保存访前评估（v{{ assessments.length + 1 }}）</el-button>
         </el-form-item>
       </el-form>
 
       <el-divider>历史评估版本（保留全部快照）</el-divider>
-      <el-table :data="patientAssessments" border size="small">
+      <el-table :data="assessments" border size="small">
         <el-table-column prop="version" label="版本" width="70">
           <template #default="{ row }">v{{ row.version }}</template>
         </el-table-column>
@@ -70,22 +70,20 @@
             <el-option value="结肠造口（临时）" label="结肠造口（临时）" />
           </el-select>
         </el-form-item>
-        <el-form-item label="手术日期" required><el-input v-model="surgForm.surgeryDate" placeholder="YYYY-MM-DD" /></el-form-item>
+        <el-form-item label="手术日期" required><el-input v-model="surgForm.opDate" placeholder="YYYY-MM-DD" /></el-form-item>
         <el-form-item label="出院日期(D0)" required><el-input v-model="surgForm.dischargeDate" placeholder="YYYY-MM-DD" /></el-form-item>
-        <el-form-item label="手术备注"><el-input v-model="surgForm.note" /></el-form-item>
         <el-form-item>
           <el-button type="primary" @click="saveSurgery">登记新手术记录（IF-27）</el-button>
         </el-form-item>
       </el-form>
 
       <el-divider>已登记手术记录（支持更正出院日重排 IF-77）</el-divider>
-      <el-table :data="patientSurgeries" border size="small">
+      <el-table :data="surgeries" border size="small">
         <el-table-column prop="id" label="手术号" width="75" />
-        <el-table-column prop="diagnosis" label="病种" width="110" />
-        <el-table-column prop="stomaType" label="造口类型" width="140" />
-        <el-table-column prop="surgeryDate" label="手术日" width="115" />
+        <el-table-column prop="diagnosis" label="病种" width="120" />
+        <el-table-column prop="stomaType" label="造口类型" width="150" />
+        <el-table-column prop="opDate" label="手术日" width="115" />
         <el-table-column prop="dischargeDate" label="出院日(D0)" width="115" />
-        <el-table-column prop="note" label="备注" />
         <el-table-column label="操作" width="230">
           <template #default="{ row }">
             <el-button size="small" type="warning" link @click="openReschedule(row)">更正出院日重排(IF-77)</el-button>
@@ -111,15 +109,15 @@
       <div class="page-header-row">
         <div class="page-title-block">
           <h2>出院宣教记录与宣教资料推送 <el-tag size="small">P-16 · IF-28 / IF-29 / IF-30</el-tag></h2>
-          <p>登记面对面出院宣教掌握度，并可向患者端 H5 推送已审核发布的宣教图文资料</p>
+          <p>登记出院前例行面对面宣教，重点说明出院后注意事项与后续安排，并向患者 H5 推送已审核宣教资料</p>
         </div>
       </div>
 
       <el-row :gutter="18">
-        <el-col :span="12">
+        <el-col :xs="24" :lg="12" style="margin-bottom:14px;">
           <h4 style="margin:0 0 10px;color:#173a5e;">登记出院宣教记录（IF-29）</h4>
           <el-form :model="teachForm" label-width="85px">
-            <el-form-item label="宣教日期"><el-input v-model="teachForm.teachDate" /></el-form-item>
+            <el-form-item label="宣教日期"><el-input v-model="teachForm.taughtOn" placeholder="YYYY-MM-DD" /></el-form-item>
             <el-form-item label="宣教主题" required><el-input v-model="teachForm.topic" /></el-form-item>
             <el-form-item label="掌握情况">
               <el-select v-model="teachForm.mastery" style="width:100%;">
@@ -128,16 +126,15 @@
                 <el-option value="部分掌握（出院后重点随访）" label="部分掌握（出院后重点随访）" />
               </el-select>
             </el-form-item>
-            <el-form-item label="补充备注"><el-input v-model="teachForm.note" /></el-form-item>
             <el-form-item><el-button type="primary" @click="saveTeaching">保存宣教记录</el-button></el-form-item>
           </el-form>
         </el-col>
-        <el-col :span="12">
+        <el-col :xs="24" :lg="12">
           <h4 style="margin:0 0 10px;color:#173a5e;">推送已审核宣教资料至患者 H5（IF-30）</h4>
           <el-table :data="publishedArticles" border size="small">
             <el-table-column prop="title" label="资料标题" />
             <el-table-column prop="topic" label="分类" width="90" />
-            <el-table-column label="操作" width="90">
+            <el-table-column label="操作" width="80">
               <template #default="{ row }">
                 <el-button size="small" type="success" link @click="pushArticle(row)">推送</el-button>
               </template>
@@ -147,32 +144,34 @@
       </el-row>
 
       <el-divider>已保存的出院宣教记录</el-divider>
-      <el-table :data="patientTeachings" border size="small">
-        <el-table-column prop="teachDate" label="宣教日期" width="115" />
+      <el-table :data="teachings" border size="small">
+        <el-table-column prop="taughtOn" label="宣教日期" width="115" />
         <el-table-column prop="topic" label="宣教主题" />
-        <el-table-column prop="mastery" label="患者掌握情况" width="230" />
-        <el-table-column prop="note" label="备注" />
+        <el-table-column prop="mastery" label="患者掌握情况" width="240" />
       </el-table>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, computed } from 'vue'
+import { ref, reactive, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useAppStore } from '../../stores/appStore'
+import { backendApi, safeParseJson, syncIfConnected } from '../../api/client'
+import { formatDate, formatDateTime, normalizeBackendPatient } from '../../api/dataHelpers'
 
 defineProps({ tab: { type: String, default: 'assessment' } })
 const route = useRoute()
 const router = useRouter()
 const store = useAppStore()
-const patientId = ref(Number(route.query.patientId) || store.visiblePatients[0]?.id || 1)
 
-const patientAssessments = computed(() => store.assessments.filter(a => a.patientId === patientId.value))
-const patientSurgeries = computed(() => store.surgeries.filter(s => s.patientId === patientId.value))
-const patientTeachings = computed(() => store.teachings.filter(t => t.patientId === patientId.value))
-const publishedArticles = computed(() => store.articles.filter(a => a.status === '已发布'))
+const patients = ref(store.visiblePatients)
+const patientId = ref(Number(route.query.patientId) || store.visiblePatients[0]?.id || 1)
+const assessments = ref([])
+const surgeries = ref([])
+const teachings = ref([])
+const publishedArticles = ref([])
 
 const assForm = reactive({
   localCond: '造口色泽红润、周围皮肤完整无渗漏',
@@ -182,35 +181,143 @@ const assForm = reactive({
   opinion: '符合出院居家随访标准',
   revisionReason: ''
 })
-const surgForm = reactive({ diagnosis: '直肠癌', stomaType: '结肠造口（永久）', surgeryDate: '2026-12-22', dischargeDate: '2026-12-29', note: '' })
-const teachForm = reactive({ teachDate: '2026-12-29', topic: '居家造口底盘更换与饮食注意事项', mastery: '完全掌握（能独立复述并操作）', note: '' })
+const surgForm = reactive({ diagnosis: '直肠癌', stomaType: '结肠造口（永久）', opDate: '2026-12-22', dischargeDate: '2026-12-31' })
+const teachForm = reactive({ taughtOn: '2026-12-31', topic: '居家造口底盘更换与出院饮食注意事项', mastery: '完全掌握（能独立复述并操作）' })
 const showResched = ref(false)
 const resched = reactive({ surgeryId: null, date: '', reason: '' })
 
-function saveAssessment() {
-  if (patientAssessments.value.length > 0 && !assForm.revisionReason.trim()) {
+async function loadPatientData() {
+  if (!patientId.value) return
+  try {
+    const [assR, sgR, tcR, artR] = await Promise.all([
+      syncIfConnected(() => backendApi.listAssessments(patientId.value)),
+      syncIfConnected(() => backendApi.listSurgeries(patientId.value)),
+      syncIfConnected(() => backendApi.listTeachings(patientId.value)),
+      syncIfConnected(() => backendApi.listArticles()),
+    ])
+    if (assR.synced && Array.isArray(assR.data)) {
+      assessments.value = assR.data.map(a => {
+        const items = safeParseJson(a.items, {})
+        return {
+          id: a.id, version: a.version,
+          localCond: items.local || items.localCond || '-',
+          selfCare: items.selfCare || '-',
+          opinion: a.opinion, revisionReason: a.revisionReason || '',
+          assessedAt: formatDateTime(a.assessedAt),
+        }
+      })
+    } else {
+      assessments.value = store.assessments.filter(a => a.patientId === patientId.value)
+    }
+    if (sgR.synced && Array.isArray(sgR.data)) {
+      surgeries.value = sgR.data.map(s => ({
+        id: s.id, diagnosis: s.diagnosis, stomaType: s.stomaType,
+        opDate: formatDate(s.opDate), dischargeDate: formatDate(s.dischargeDate),
+      }))
+    } else {
+      surgeries.value = store.surgeries.filter(s => s.patientId === patientId.value).map(s => ({ ...s, opDate: s.surgeryDate }))
+    }
+    if (tcR.synced && Array.isArray(tcR.data)) {
+      teachings.value = tcR.data.map(t => ({
+        id: t.id, taughtOn: formatDate(t.taughtOn), topic: t.topic, mastery: t.mastery,
+      }))
+    } else {
+      teachings.value = store.teachings.filter(t => t.patientId === patientId.value).map(t => ({ ...t, taughtOn: t.teachDate }))
+    }
+    if (artR.synced && Array.isArray(artR.data)) {
+      publishedArticles.value = artR.data.filter(a => a.state === 1)
+    } else {
+      publishedArticles.value = store.articles.filter(a => a.status === '已发布')
+    }
+  } catch {
+    assessments.value = store.assessments.filter(a => a.patientId === patientId.value)
+    surgeries.value = store.surgeries.filter(s => s.patientId === patientId.value).map(s => ({ ...s, opDate: s.surgeryDate }))
+    teachings.value = store.teachings.filter(t => t.patientId === patientId.value).map(t => ({ ...t, taughtOn: t.teachDate }))
+    publishedArticles.value = store.articles.filter(a => a.status === '已发布')
+  }
+}
+
+onMounted(async () => {
+  try {
+    const r = await syncIfConnected(() => backendApi.listPatients())
+    if (r.synced && Array.isArray(r.data)) {
+      patients.value = r.data.map(normalizeBackendPatient)
+      if (patients.value.length && !patients.value.some(p => p.id === patientId.value)) {
+        patientId.value = patients.value[0].id
+      }
+    }
+  } catch {}
+  await loadPatientData()
+})
+
+watch(() => route.query.patientId, async (pid) => {
+  if (pid) {
+    patientId.value = Number(pid)
+    await loadPatientData()
+  }
+})
+
+async function saveAssessment() {
+  if (assessments.value.length > 0 && !assForm.revisionReason.trim()) {
     ElMessage.warning('修订已有评估时必须填写修订原因')
     return
   }
-  const ver = patientAssessments.value.length + 1
-  store.assessments.unshift({
-    id: Date.now(), patientId: patientId.value, staffId: store.session.staffId || 2, version: ver,
-    ...assForm, assessedAt: '2026-12-29 10:55'
+  const itemsJson = JSON.stringify({
+    local: assForm.localCond,
+    stool: assForm.stoolCond,
+    psych: assForm.psychState,
+    selfCare: assForm.selfCare,
   })
-  store.logAudit('保存访前评估', `患者#${patientId.value} v${ver}`)
+  try {
+    const r = await syncIfConnected(() => backendApi.saveAssessment({
+      patientId: patientId.value,
+      itemsJson,
+      opinion: assForm.opinion.trim(),
+      revisionReason: assForm.revisionReason.trim() || null,
+    }))
+    if (r.synced && r.data) {
+      ElMessage.success(`访前评估 v${r.data.version} 已落库保存`)
+      assForm.revisionReason = ''
+      await loadPatientData()
+      return
+    }
+  } catch (e) {
+    ElMessage.error(e.message || '保存访前评估失败')
+    return
+  }
+  const ver = assessments.value.length + 1
+  store.assessments.unshift({ id: Date.now(), patientId: patientId.value, staffId: store.session.staffId || 2, version: ver, ...assForm, assessedAt: formatDateTime(new Date().toISOString()) })
   ElMessage.success(`访前评估 v${ver} 已保存`)
   assForm.revisionReason = ''
+  await loadPatientData()
 }
 
-function saveSurgery() {
-  if (surgForm.dischargeDate < surgForm.surgeryDate) {
+async function saveSurgery() {
+  if (surgForm.dischargeDate < surgForm.opDate) {
     ElMessage.error('出院日期不可早于手术日期！')
     return
   }
+  try {
+    const r = await syncIfConnected(() => backendApi.createSurgery({
+      patientId: patientId.value,
+      diagnosis: surgForm.diagnosis.trim(),
+      stomaType: surgForm.stomaType,
+      opDate: surgForm.opDate,
+      dischargeDate: surgForm.dischargeDate,
+    }))
+    if (r.synced && r.data) {
+      ElMessage.success(`手术记录 #${r.data.id} 已落库保存，可前往 P-17 生成五次随访计划`)
+      await loadPatientData()
+      return
+    }
+  } catch (e) {
+    ElMessage.error(e.message || '登记手术记录失败')
+    return
+  }
   const id = Math.max(0, ...store.surgeries.map(x => x.id)) + 1
-  store.surgeries.unshift({ id, patientId: patientId.value, staffId: store.session.staffId || 2, ...surgForm })
-  store.logAudit('登记手术与出院信息', `患者#${patientId.value} 手术#${id}`)
-  ElMessage.success('手术记录已保存，可前往 P-17 生成五次随访计划')
+  store.surgeries.unshift({ id, patientId: patientId.value, staffId: store.session.staffId || 2, surgeryDate: surgForm.opDate, ...surgForm })
+  ElMessage.success('手术记录已保存')
+  await loadPatientData()
 }
 
 function openReschedule(row) {
@@ -220,24 +327,61 @@ function openReschedule(row) {
   showResched.value = true
 }
 
-function doReschedule() {
+async function doReschedule() {
   if (!resched.reason.trim()) { ElMessage.warning('请填写调整原因'); return }
+  try {
+    const r = await syncIfConnected(() => backendApi.correctDischargeDate(resched.surgeryId, resched.date, resched.reason.trim()))
+    if (r.synced) {
+      ElMessage.success('已更正出院日并重排未完成随访计划')
+      showResched.value = false
+      await loadPatientData()
+      return
+    }
+  } catch (e) {
+    ElMessage.error(e.message || '更正出院日失败')
+    return
+  }
   const r = store.rescheduleDischarge(resched.surgeryId, resched.date, resched.reason.trim())
   if (!r.ok) { ElMessage.error(r.msg); return }
   ElMessage.success(`已更正出院日并重排 ${r.count} 条未完成随访任务`)
   showResched.value = false
 }
 
-function saveTeaching() {
+async function saveTeaching() {
   if (!teachForm.topic.trim()) { ElMessage.warning('请填写宣教主题'); return }
-  store.teachings.unshift({ id: Date.now(), patientId: patientId.value, staffId: store.session.staffId || 2, ...teachForm })
-  store.logAudit('登记出院宣教', `患者#${patientId.value} ${teachForm.topic}`)
+  try {
+    const r = await syncIfConnected(() => backendApi.createTeaching({
+      patientId: patientId.value,
+      taughtOn: teachForm.taughtOn || null,
+      topic: teachForm.topic.trim(),
+      mastery: teachForm.mastery,
+    }))
+    if (r.synced) {
+      ElMessage.success('出院宣教记录已落库保存')
+      await loadPatientData()
+      return
+    }
+  } catch (e) {
+    ElMessage.error(e.message || '保存出院宣教失败')
+    return
+  }
+  store.teachings.unshift({ id: Date.now(), patientId: patientId.value, staffId: store.session.staffId || 2, teachDate: teachForm.taughtOn, ...teachForm })
   ElMessage.success('出院宣教记录已保存')
+  await loadPatientData()
 }
 
-function pushArticle(art) {
-  store.pushes.unshift({ id: Date.now(), articleId: art.id, patientId: patientId.value, staffId: store.session.staffId || 2, pushedAt: '2026-12-29 10:58', readAt: '' })
-  store.logAudit('推送宣教资料', `患者#${patientId.value} <- ${art.title}`)
+async function pushArticle(art) {
+  try {
+    const r = await syncIfConnected(() => backendApi.pushArticle(art.id, patientId.value))
+    if (r.synced) {
+      ElMessage.success(`已推送《${art.title}》至患者端 H5（P-05）`)
+      return
+    }
+  } catch (e) {
+    ElMessage.error(e.message || '推送宣教资料失败')
+    return
+  }
+  store.pushes.unshift({ id: Date.now(), articleId: art.id, patientId: patientId.value, staffId: store.session.staffId || 2, pushedAt: formatDateTime(new Date().toISOString()), readAt: '' })
   ElMessage.success(`已推送《${art.title}》至患者端 H5（P-05）`)
 }
 </script>

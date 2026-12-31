@@ -40,6 +40,9 @@ public class PatientPlanController {
     private final SurgeryMapper surgeryMapper;
     private final PreVisitAssessmentMapper assessmentMapper;
     private final FollowupPlanMapper planMapper;
+    private final FollowupAttemptMapper attemptMapper;
+    private final FollowupResultMapper resultMapper;
+    private final FollowupMethodMapper methodMapper;
     private final DischargeTeachingMapper teachingMapper;
     private final DataScopeService dataScopeService;
     private final FollowupPlanService planService;
@@ -53,6 +56,9 @@ public class PatientPlanController {
             SurgeryMapper surgeryMapper,
             PreVisitAssessmentMapper assessmentMapper,
             FollowupPlanMapper planMapper,
+            FollowupAttemptMapper attemptMapper,
+            FollowupResultMapper resultMapper,
+            FollowupMethodMapper methodMapper,
             DischargeTeachingMapper teachingMapper,
             DataScopeService dataScopeService,
             FollowupPlanService planService,
@@ -64,6 +70,9 @@ public class PatientPlanController {
         this.surgeryMapper = surgeryMapper;
         this.assessmentMapper = assessmentMapper;
         this.planMapper = planMapper;
+        this.attemptMapper = attemptMapper;
+        this.resultMapper = resultMapper;
+        this.methodMapper = methodMapper;
         this.teachingMapper = teachingMapper;
         this.dataScopeService = dataScopeService;
         this.planService = planService;
@@ -110,6 +119,49 @@ public class PatientPlanController {
                 : planMapper.selectList(new LambdaQueryWrapper<FollowupPlan>()
                 .in(FollowupPlan::getSurgeryId, surgeryIds).orderByAsc(FollowupPlan::getPlanDate));
 
+        // 聚合该患者历次真实随访执行记录（联系记录 + 随访结果），供医护档案与患者个人中心展示
+        List<Map<String, Object>> followupRecords = new java.util.ArrayList<>();
+        List<Long> planIds = plans.stream().map(FollowupPlan::getId).toList();
+        if (!planIds.isEmpty()) {
+            Map<Long, FollowupPlan> planMap = new java.util.HashMap<>();
+            plans.forEach(pl -> planMap.put(pl.getId(), pl));
+            Map<Long, FollowupMethod> methodMap = new java.util.HashMap<>();
+            methodMapper.selectList(null).forEach(md -> methodMap.put(md.getId(), md));
+            Map<Long, Staff> staffMap = new java.util.HashMap<>();
+            staffMapper.selectList(null).forEach(st -> staffMap.put(st.getId(), st));
+
+            List<FollowupAttempt> attempts = attemptMapper.selectList(new LambdaQueryWrapper<FollowupAttempt>()
+                    .in(FollowupAttempt::getFollowupPlanId, planIds)
+                    .orderByDesc(FollowupAttempt::getContactedAt));
+            Map<Long, FollowupResult> resultByAttempt = new java.util.HashMap<>();
+            if (!attempts.isEmpty()) {
+                List<Long> attIds = attempts.stream().map(FollowupAttempt::getId).toList();
+                resultMapper.selectList(new LambdaQueryWrapper<FollowupResult>()
+                        .in(FollowupResult::getAttemptId, attIds))
+                        .forEach(r -> resultByAttempt.put(r.getAttemptId(), r));
+            }
+            for (FollowupAttempt att : attempts) {
+                FollowupPlan pl = planMap.get(att.getFollowupPlanId());
+                FollowupResult res = resultByAttempt.get(att.getId());
+                FollowupMethod md = methodMap.get(att.getMethodId());
+                Staff st = staffMap.get(att.getStaffId());
+                Map<String, Object> rec = new LinkedHashMap<>();
+                rec.put("attemptId", att.getId());
+                rec.put("planId", att.getFollowupPlanId());
+                rec.put("offsetDays", pl != null ? pl.getOffsetDays() : 0);
+                rec.put("planDate", pl != null ? pl.getPlanDate() : null);
+                rec.put("methodName", md != null ? md.getName() : "电话随访");
+                rec.put("staffName", st != null ? st.getName() : "");
+                rec.put("reached", Integer.valueOf(1).equals(att.getReached()));
+                rec.put("contactedAt", att.getContactedAt());
+                rec.put("retryAt", att.getRetryAt());
+                rec.put("process", res != null ? res.getProcess() : "");
+                rec.put("outcome", res != null ? res.getOutcome() : "");
+                rec.put("lateReason", res != null ? res.getLateReason() : "");
+                followupRecords.add(rec);
+            }
+        }
+
         Map<String, Object> archive = new LinkedHashMap<>();
         archive.put("patient", toMaskedView(p));
         archive.put("activeBinding", activeBind);
@@ -118,6 +170,7 @@ public class PatientPlanController {
         archive.put("assessments", assessments);
         archive.put("teachings", teachings);
         archive.put("plans", plans);
+        archive.put("followupRecords", followupRecords);
         return ApiResult.ok(archive);
     }
 

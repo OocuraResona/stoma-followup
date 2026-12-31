@@ -130,11 +130,12 @@ const nurseMenus = [
     ]
   },
   {
-    group: '咨询与阶段评价',
+    group: '咨询、评价与个人中心',
     items: [
       { path: '/nurse/tickets', label: '咨询待办', code: 'P-21' },
       { path: '/nurse/survey-send', label: '发放满意度问卷', code: 'P-22' },
       { path: '/nurse/report-gen', label: '生成康复报告', code: 'P-23' },
+      { path: '/nurse/profile', label: '个人中心与二维码', code: '我的' },
     ]
   },
 ]

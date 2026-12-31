@@ -9,11 +9,11 @@
 
     <el-table :data="myTickets" border stripe>
       <el-table-column prop="id" label="工单号" width="75" />
-      <el-table-column label="患者 / 家属" width="150">
+      <el-table-column label="患者 / 家属" width="160">
         <template #default="{ row }">
-          <div style="font-weight:600;">{{ store.getPatientById(row.patientId)?.name || ('患者#' + row.patientId) }}</div>
-          <div v-if="store.getPatientById(row.patientId)?.familyContact" style="font-size:11.5px;color:#5b7085;">
-            {{ store.getPatientById(row.patientId)?.familyContact }}
+          <div style="font-weight:600;">{{ getPatient(row.patientId)?.name || ('患者#' + row.patientId) }}</div>
+          <div v-if="getPatient(row.patientId)?.familyContact" style="font-size:11.5px;color:#5b7085;">
+            {{ getPatient(row.patientId)?.familyContact }}
           </div>
         </template>
       </el-table-column>
@@ -53,8 +53,10 @@ import { ref, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useAppStore } from '../../stores/appStore'
 import { backendApi, syncIfConnected } from '../../api/client'
+import { normalizeBackendPatient } from '../../api/dataHelpers'
 
 const store = useAppStore()
+const patientMap = ref({})
 const myTickets = computed(() =>
   store.tickets
     .filter(t => t.staffId === store.session.staffId)
@@ -65,9 +67,21 @@ const showReply = ref(false)
 const replyText = ref('')
 const activeRow = ref(null)
 
+function getPatient(pid) {
+  return patientMap.value[pid] || store.getPatientById(pid)
+}
+
 async function loadTickets() {
   try {
-    const r = await syncIfConnected(() => backendApi.listTickets())
+    const [r, ptR] = await Promise.all([
+      syncIfConnected(() => backendApi.listTickets()),
+      syncIfConnected(() => backendApi.listPatients()),
+    ])
+    if (ptR.synced && Array.isArray(ptR.data)) {
+      const m = {}
+      ptR.data.map(normalizeBackendPatient).forEach(p => { m[p.id] = p })
+      patientMap.value = m
+    }
     if (r.synced && Array.isArray(r.data)) {
       const stMap = { 0: '待受理', 1: '已受理', 2: '已答复', 3: '已结束' }
       store.tickets = r.data.map(t => ({

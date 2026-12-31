@@ -39,8 +39,8 @@
         <button class="h5-tab-btn" :class="{ active: ['/patient/ai-qa','/patient/tickets'].includes(route.path) }" @click="router.push('/patient/ai-qa')">
           <span>💬</span><span>问答</span>
         </button>
-        <button class="h5-tab-btn" :class="{ active: ['/patient/activities','/patient/survey','/patient/report'].includes(route.path) }" @click="router.push('/patient/report')">
-          <span>📊</span><span>报告</span>
+        <button class="h5-tab-btn" :class="{ active: ['/patient/profile','/patient/activities','/patient/survey','/patient/report'].includes(route.path) }" @click="router.push('/patient/profile')">
+          <span>👤</span><span>我的</span>
         </button>
       </nav>
     </div>

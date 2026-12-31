@@ -133,6 +133,7 @@ export const backendApi = {
   verifyBindCode: (code) => apiRequest(`/api/v1/bind-codes/verify?code=${encodeURIComponent(code)}`),
   activatePatient: (payload) => apiRequest('/api/v1/bind-codes/activate', { method: 'POST', body: payload }),
   listChanges: () => apiRequest('/api/v1/changes'),
+  createChange: (payload) => apiRequest('/api/v1/changes', { method: 'POST', body: payload }),
   reviewChange: (id, approved, opinion) => apiRequest(`/api/v1/changes/${id}/review`, { method: 'PUT', body: { approved, opinion } }),
 
   listPatients: (keyword = '') => apiRequest(`/api/v1/patients${keyword ? `?keyword=${encodeURIComponent(keyword)}` : ''}`),
@@ -140,7 +141,19 @@ export const backendApi = {
   createPatient: (payload) => apiRequest('/api/v1/patients', { method: 'POST', body: payload }),
   updatePatient: (id, payload) => apiRequest(`/api/v1/patients/${id}`, { method: 'PUT', body: payload }),
 
-  // 课次 11：量表与题目管理、随访计划明细、随访记录明细
+  // 课次 11 & 课次 15：临床评估、手术登记、出院宣教、量表与题目、随访计划执行与记录
+  listAssessments: (patientId) => apiRequest(`/api/v1/assessments?patientId=${patientId}`),
+  saveAssessment: (payload) => apiRequest('/api/v1/assessments', { method: 'POST', body: payload }),
+  listSurgeries: (patientId) => apiRequest(`/api/v1/surgeries${patientId ? `?patientId=${patientId}` : ''}`),
+  createSurgery: (payload) => apiRequest('/api/v1/surgeries', { method: 'POST', body: payload }),
+  listTeachings: (patientId) => apiRequest(`/api/v1/teachings?patientId=${patientId}`),
+  createTeaching: (payload) => apiRequest('/api/v1/teachings', { method: 'POST', body: payload }),
+  listPlans: (surgeryId) => apiRequest(`/api/v1/plans${surgeryId ? `?surgeryId=${surgeryId}` : ''}`),
+  recordAttempt: (planId, payload) => apiRequest(`/api/v1/plans/${planId}/attempts`, { method: 'POST', body: payload }),
+  submitResult: (attemptId, payload) => apiRequest(`/api/v1/attempts/${attemptId}/result`, { method: 'POST', body: payload }),
+  listScaleRecords: (attemptId) => apiRequest(`/api/v1/scale-records?attemptId=${attemptId}`),
+  saveScaleRecord: (payload) => apiRequest('/api/v1/scale-records', { method: 'POST', body: payload }),
+
   listScales: () => apiRequest('/api/v1/scales'),
   createScale: (payload) => apiRequest('/api/v1/scales', { method: 'POST', body: payload }),
   updateScale: (id, payload) => apiRequest(`/api/v1/scales/${id}`, { method: 'PUT', body: payload }),
@@ -157,10 +170,13 @@ export const backendApi = {
   updateArticle: (id, payload) => apiRequest(`/api/v1/articles/${id}`, { method: 'PUT', body: payload }),
   updateArticleState: (id, state) => apiRequest(`/api/v1/articles/${id}/state`, { method: 'PUT', body: { state } }),
   pushArticle: (articleId, patientId) => apiRequest('/api/v1/pushes', { method: 'POST', body: { articleId, patientId } }),
-  listPushes: () => apiRequest('/api/v1/pushes'),
+  listPushes: (patientId) => apiRequest(`/api/v1/pushes${patientId ? `?patientId=${patientId}` : ''}`),
+  markPushRead: (id) => apiRequest(`/api/v1/pushes/${id}/read`, { method: 'PUT' }),
 
   listActivities: () => apiRequest('/api/v1/activities'),
   createActivity: (payload) => apiRequest('/api/v1/activities', { method: 'POST', body: payload }),
+  signupActivity: (id) => apiRequest(`/api/v1/activities/${id}/signup`, { method: 'POST' }),
+  cancelActivity: (id) => apiRequest(`/api/v1/activities/${id}/cancel`, { method: 'POST' }),
   listActivityRegistrations: (id) => apiRequest(`/api/v1/activities/${id}/registrations`),
   markAttendance: (regId, attended) => apiRequest(`/api/v1/registrations/${regId}/attend`, { method: 'PUT', body: { attended } }),
   saveActivitySummary: (id, payload) => apiRequest(`/api/v1/activities/${id}/summary`, { method: 'PUT', body: payload }),
@@ -168,7 +184,13 @@ export const backendApi = {
   listSurveys: () => apiRequest('/api/v1/surveys'),
   createSurvey: (payload) => apiRequest('/api/v1/surveys', { method: 'POST', body: payload }),
   updateSurvey: (id, payload) => apiRequest(`/api/v1/surveys/${id}`, { method: 'PUT', body: payload }),
+  listEnrichedInvitations: () => apiRequest('/api/v1/invitations/enriched'),
+  dispatchSurvey: (surveyId, followupPlanId) => apiRequest('/api/v1/invitations', { method: 'POST', body: { surveyId, followupPlanId } }),
+  respondSurvey: (invitationId, answersJson) => apiRequest(`/api/v1/invitations/${invitationId}/respond`, { method: 'POST', body: { answersJson } }),
   surveyStats: (id) => apiRequest(`/api/v1/surveys/${id}/stats`),
+
+  listReports: (patientId) => apiRequest(`/api/v1/reports${patientId ? `?patientId=${patientId}` : ''}`),
+  generateReport: (surgeryId, cutoff) => apiRequest('/api/v1/reports', { method: 'POST', body: { surgeryId, cutoff } }),
 
   // 课次 13-14：大模型选择、知识库切片构建、提示词迭代优化、在线调试沙盒、工单转派
   getAiConfig: () => apiRequest('/api/v1/ai/config'),

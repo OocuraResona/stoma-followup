@@ -171,34 +171,40 @@
       <div class="kpi-grid">
         <div class="kpi-card">
           <div class="kpi-label">有效发放数</div>
-          <div class="kpi-value">{{ store.invitations.length }}</div>
-          <div class="kpi-foot">分母为该版本有效发放数</div>
+          <div class="kpi-value">{{ statsDispatched }}</div>
+          <div class="kpi-foot">分母为当前有效发放数</div>
         </div>
         <div class="kpi-card teal">
           <div class="kpi-label">已回收答卷</div>
-          <div class="kpi-value">{{ store.responses.length }}</div>
+          <div class="kpi-value">{{ statsResponded }}</div>
           <div class="kpi-foot">独立回收不混入量表</div>
         </div>
         <div class="kpi-card warn">
           <div class="kpi-label">当前回收率</div>
-          <div class="kpi-value">{{ store.invitations.length ? Math.round(store.responses.length / store.invitations.length * 100) + '%' : '0%' }}</div>
+          <div class="kpi-value">{{ statsRate }}%</div>
           <div class="kpi-foot">随患者提交实时计算</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">当前发布版本</div>
-          <div class="kpi-value">{{ store.surveys[0]?.version }}</div>
-          <div class="kpi-foot">{{ store.surveys[0]?.status }}</div>
+          <div class="kpi-value">{{ store.surveys[0]?.version || 'v1' }}</div>
+          <div class="kpi-foot">{{ store.surveys[0]?.status || '已发布' }}</div>
         </div>
       </div>
 
-      <el-table :data="store.responses" border size="small">
-        <el-table-column label="提交患者" width="110">
-          <template #default="{ row }">{{ store.getPatientById(row.patientId)?.name }}</template>
+      <el-table :data="statsResponses" border size="small">
+        <el-table-column label="提交患者" width="120">
+          <template #default="{ row }">{{ row.patientName || store.getPatientById(row.patientId)?.name || '-' }}</template>
         </el-table-column>
-        <el-table-column label="Q1 沟通满意度" width="130"><template #default="{ row }">{{ row.answers.Q1 }}</template></el-table-column>
-        <el-table-column label="Q2 宣教帮助度" width="130"><template #default="{ row }">{{ row.answers.Q2 }}</template></el-table-column>
-        <el-table-column label="Q3 期望内容"><template #default="{ row }">{{ (row.answers.Q3 || []).join('、') }}</template></el-table-column>
-        <el-table-column label="Q4 改进建议"><template #default="{ row }">{{ row.answers.Q4 || '—' }}</template></el-table-column>
+        <el-table-column label="问卷版本" width="210">
+          <template #default="{ row }">{{ row.surveyTitle }} ({{ row.surveyVersion }})</template>
+        </el-table-column>
+        <el-table-column label="答卷明细（逐题回执）">
+          <template #default="{ row }">
+            <span v-for="(val, key) in row.answers" :key="key" style="margin-right:12px;">
+              <b>{{ key }}:</b> {{ Array.isArray(val) ? (val.join('、') || '—') : (val || '—') }}
+            </span>
+          </template>
+        </el-table-column>
         <el-table-column prop="submittedAt" label="提交时间" width="150" />
       </el-table>
     </div>
@@ -234,6 +240,35 @@ const sqForm = reactive({ qid: '', type: 'single', text: '', required: true, opt
 const showNewSurvey = ref(false)
 const newSurveyForm = reactive({ title: '', version: 'v1.0' })
 
+// P-38 统计状态（优先真实后端数据，离线时回退 store）
+const remoteInvitations = ref(null)
+const statsDispatched = computed(() =>
+  remoteInvitations.value !== null ? remoteInvitations.value.length : store.invitations.length
+)
+const statsResponses = computed(() => {
+  if (remoteInvitations.value !== null) {
+    return remoteInvitations.value
+      .filter(i => i.responded)
+      .map(i => ({
+        id: i.id,
+        patientId: i.patientId,
+        patientName: i.patientName,
+        surveyTitle: i.surveyTitle,
+        surveyVersion: String(i.surveyVersion || '').startsWith('v') ? i.surveyVersion : `v${i.surveyVersion || 1}`,
+        answers: safeParseJson(i.answers, {}),
+        submittedAt: String(i.submittedAt || '').replace('T', ' ').slice(0, 16),
+      }))
+  }
+  return store.responses.map(r => {
+    const sv = store.surveys.find(s => s.id === r.surveyId)
+    return { ...r, surveyTitle: sv?.title || '', surveyVersion: sv?.version || '' }
+  })
+})
+const statsResponded = computed(() => statsResponses.value.length)
+const statsRate = computed(() =>
+  statsDispatched.value ? Math.round((statsResponded.value / statsDispatched.value) * 100) : 0
+)
+
 async function loadTab(tabName) {
   try {
     if (tabName === 'activity') {
@@ -268,6 +303,12 @@ async function loadTab(tabName) {
         }))
         if (!store.surveys.some(x => x.id === selectedSurveyId.value)) {
           selectedSurveyId.value = store.surveys[0].id
+        }
+      }
+      if (tabName === 'stats') {
+        const invR = await syncIfConnected(() => backendApi.listEnrichedInvitations())
+        if (invR.synced && Array.isArray(invR.data)) {
+          remoteInvitations.value = invR.data
         }
       }
     }

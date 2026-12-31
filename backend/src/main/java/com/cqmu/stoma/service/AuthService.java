@@ -3,11 +3,13 @@ package com.cqmu.stoma.service;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.cqmu.stoma.common.BizException;
 import com.cqmu.stoma.common.CryptoUtil;
+import com.cqmu.stoma.entity.Department;
 import com.cqmu.stoma.entity.Patient;
 import com.cqmu.stoma.entity.Role;
 import com.cqmu.stoma.entity.Staff;
 import com.cqmu.stoma.entity.User;
 import com.cqmu.stoma.entity.UserSession;
+import com.cqmu.stoma.mapper.DepartmentMapper;
 import com.cqmu.stoma.mapper.PatientMapper;
 import com.cqmu.stoma.mapper.RoleMapper;
 import com.cqmu.stoma.mapper.StaffMapper;
@@ -42,6 +44,7 @@ public class AuthService {
     private final UserMapper userMapper;           // 操作 t_user（账号表）
     private final RoleMapper roleMapper;           // 操作 t_role（角色表）
     private final UserSessionMapper sessionMapper; // 操作 t_session（登录会话表）
+    private final DepartmentMapper departmentMapper; // 操作 t_department（科室表）
     private final StaffMapper staffMapper;         // 操作 t_staff（医护/管理员档案表）
     private final PatientMapper patientMapper;     // 操作 t_patient（患者档案表）
     private final PasswordEncoder passwordEncoder; // BCrypt 密码校验器
@@ -52,6 +55,7 @@ public class AuthService {
             UserMapper userMapper,
             RoleMapper roleMapper,
             UserSessionMapper sessionMapper,
+            DepartmentMapper departmentMapper,
             StaffMapper staffMapper,
             PatientMapper patientMapper,
             PasswordEncoder passwordEncoder,
@@ -60,6 +64,7 @@ public class AuthService {
         this.userMapper = userMapper;
         this.roleMapper = roleMapper;
         this.sessionMapper = sessionMapper;
+        this.departmentMapper = departmentMapper;
         this.staffMapper = staffMapper;
         this.patientMapper = patientMapper;
         this.passwordEncoder = passwordEncoder;
@@ -185,13 +190,19 @@ public class AuthService {
         m.put("scope", role != null ? role.getScope() : 0);
         m.put("menus", role != null ? role.getMenus() : "[]");
 
+        Department dept = user.getDepartmentId() != null ? departmentMapper.selectById(user.getDepartmentId()) : null;
+        m.put("departmentName", dept != null ? dept.getName() : "重医附一院肠外科");
+        m.put("departmentPhone", dept != null && dept.getPhone() != null ? dept.getPhone() : "023-89012288");
+
         // 先看这个账号是不是医护/管理员（去 t_staff 表查）
         Staff staff = staffMapper.selectOne(new LambdaQueryWrapper<Staff>()
                 .eq(Staff::getUserId, user.getId()).last("LIMIT 1"));
         if (staff != null) {
             m.put("staffId", staff.getId());
+            m.put("staffNo", staff.getStaffNo());
             m.put("displayName", staff.getName());
             m.put("title", staff.getTitle());
+            m.put("phone", staff.getPhone());
         } else {
             // 不是医护的话，再去 t_patient 表查是不是患者
             Patient patient = patientMapper.selectOne(new LambdaQueryWrapper<Patient>()
