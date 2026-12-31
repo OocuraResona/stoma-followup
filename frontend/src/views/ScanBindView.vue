@@ -53,17 +53,16 @@ import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { showSuccessToast, showFailToast } from 'vant'
 import { useAppStore } from '../stores/appStore'
-import { backendApi, setSavedToken } from '../api/client'
+import { backendApi, setSavedToken, isLocalBackendEnv } from '../api/client'
 
 const router = useRouter()
 const store = useAppStore()
 const code = ref('STOMA2026')
 const preview = ref(null)
 const form = reactive({ name: '', phone: '', familyContact: '', familyPhone: '', password: '' })
-const isLocalMode = () => ['localhost', '127.0.0.1'].includes(window.location.hostname) || Boolean(import.meta.env.VITE_API_BASE)
 
 async function doPreview() {
-  if (isLocalMode()) {
+  if (isLocalBackendEnv()) {
     try {
       const data = await backendApi.verifyBindCode(code.value.trim())
       preview.value = {
@@ -77,7 +76,7 @@ async function doPreview() {
       showSuccessToast('已从后端读取脱敏档案')
       return
     } catch (e) {
-      if (e.message && !e.message.includes('Failed to fetch')) {
+      if (e && !e.isNetworkError) {
         preview.value = null
         showFailToast(e.message)
         return
@@ -108,7 +107,7 @@ function fillDemo() {
 }
 
 async function doConfirm() {
-  if (isLocalMode()) {
+  if (isLocalBackendEnv()) {
     try {
       const phone = form.phone.trim()
       const data = await backendApi.activatePatient({
@@ -129,7 +128,7 @@ async function doConfirm() {
       router.push('/patient/home')
       return
     } catch (e) {
-      if (e.message && !e.message.includes('Failed to fetch')) {
+      if (e && !e.isNetworkError) {
         showFailToast(e.message)
         return
       }
