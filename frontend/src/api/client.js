@@ -9,7 +9,7 @@ const API_BASE = (import.meta.env.VITE_API_BASE || '').replace(/\/$/, '')
 
 export function getSavedToken() {
   try {
-    return localStorage.getItem(TOKEN_KEY) || ''
+    return sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY) || ''
   } catch {
     return ''
   }
@@ -17,8 +17,13 @@ export function getSavedToken() {
 
 export function setSavedToken(token) {
   try {
-    if (token) localStorage.setItem(TOKEN_KEY, token)
-    else localStorage.removeItem(TOKEN_KEY)
+    if (token) {
+      sessionStorage.setItem(TOKEN_KEY, token)
+    } else {
+      sessionStorage.removeItem(TOKEN_KEY)
+    }
+    // 清理旧的全局 localStorage 令牌，彻底避免多标签页/多窗口互相覆盖角色权限
+    localStorage.removeItem(TOKEN_KEY)
   } catch {}
 }
 
