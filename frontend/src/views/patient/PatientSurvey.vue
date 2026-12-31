@@ -8,9 +8,12 @@
     <van-empty v-if="pendingInvs.length === 0" description="暂无待填写的满意度问卷" image-size="56" />
 
     <div v-for="inv in pendingInvs" :key="inv.id" class="h5-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
         <b style="color:#173a5e;">{{ inv.surveyTitle }}</b>
-        <van-tag type="primary">{{ inv.surveyVersion }}</van-tag>
+        <van-tag type="primary">{{ inv.versionLabel }}</van-tag>
+      </div>
+      <div style="font-size:11.5px;color:#5b7085;margin-bottom:10px;padding-bottom:8px;border-bottom:1px dashed #e2ebf3;">
+        对应随访阶段：<b style="color:#087b76;">{{ inv.stageLabel }}</b> ｜ 发放时间：{{ inv.sentAt }}
       </div>
 
       <div v-for="q in inv.questions" :key="q.qid" style="margin-bottom:14px;">
@@ -32,7 +35,7 @@
     <div v-if="doneInvs.length > 0" class="h5-card" style="background:#eef8f7;color:#0a5753;font-size:13px;">
       <div style="font-weight:700;margin-bottom:6px;">✓ 您已提交 {{ doneInvs.length }} 份满意度答卷</div>
       <div v-for="d in doneInvs" :key="d.id" style="font-size:12px;color:#3d6b66;padding:3px 0;">
-        · {{ d.surveyTitle }} ({{ d.surveyVersion }}) · 提交于 {{ d.submittedAt || d.sentAt }}
+        · {{ d.stageLabel }} · {{ d.surveyTitle }} ({{ d.versionLabel }}) · 提交于 {{ d.submittedAt || d.sentAt }}
       </div>
     </div>
   </div>
@@ -43,7 +46,7 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { showSuccessToast, showFailToast } from 'vant'
 import { useAppStore } from '../../stores/appStore'
 import { backendApi, safeParseJson, syncIfConnected } from '../../api/client'
-import { formatDateTime } from '../../api/dataHelpers'
+import { formatDateTime, planOffsetLabel } from '../../api/dataHelpers'
 
 const store = useAppStore()
 const submitting = ref(false)
@@ -72,6 +75,10 @@ async function loadData() {
         })
         return {
           ...inv,
+          versionLabel: String(inv.surveyVersion || '1').startsWith('v') ? inv.surveyVersion : `v${inv.surveyVersion || 1}`,
+          stageLabel: inv.planOffsetDays !== null && inv.planOffsetDays !== undefined
+            ? planOffsetLabel(inv.planOffsetDays)
+            : `随访计划 #${inv.followupPlanId || inv.id}`,
           questions: qs,
           sentAt: formatDateTime(inv.sentAt),
           submittedAt: formatDateTime(inv.submittedAt),
@@ -89,6 +96,7 @@ async function loadData() {
       qs.forEach(q => { if (bucket[q.qid] === undefined) bucket[q.qid] = q.type === 'multi' ? [] : '' })
       return {
         id: i.id, surveyId: i.surveyId, surveyTitle: sv?.title || '', surveyVersion: sv?.version || '',
+        versionLabel: sv?.version || 'v1', stageLabel: `随访计划 #${i.planId || i.id}`,
         questions: qs, responded: i.status === '已回收', sentAt: i.sentAt, submittedAt: '',
       }
     })

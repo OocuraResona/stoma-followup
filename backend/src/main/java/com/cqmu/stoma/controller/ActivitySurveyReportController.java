@@ -389,6 +389,8 @@ public class ActivitySurveyReportController {
             m.put("surveyVersion", sv != null ? sv.getVersion() : "");
             m.put("surveyItems", sv != null ? sv.getItems() : "[]");
             m.put("followupPlanId", inv.getFollowupPlanId());
+            m.put("planOffsetDays", pl != null ? pl.getOffsetDays() : null);
+            m.put("planDate", pl != null ? pl.getPlanDate() : null);
             m.put("patientId", pt != null ? pt.getId() : null);
             m.put("patientName", pt != null ? pt.getName() : "");
             m.put("fileNo", pt != null ? pt.getFileNo() : "");

@@ -83,12 +83,19 @@
 
       <el-divider>本任务联系与结果留痕（t_attempt / t_result）</el-divider>
       <el-table :data="planAttempts" border size="small">
-        <el-table-column prop="contactAt" label="联系时间" width="150" />
-        <el-table-column prop="methodName" label="方式" width="110" />
-        <el-table-column label="是否接通" width="95">
+        <el-table-column prop="contactAt" label="联系时间" width="145" />
+        <el-table-column prop="methodName" label="方式" width="100" />
+        <el-table-column label="是否接通" width="85">
           <template #default="{ row }"><el-tag :type="row.reached ? 'success' : 'danger'">{{ row.reached ? '已接通' : '未接通' }}</el-tag></template>
         </el-table-column>
-        <el-table-column prop="outcome" label="随访结论 / 备注" />
+        <el-table-column prop="process" label="随访过程" min-width="180" />
+        <el-table-column prop="outcome" label="随访结论 / 备注" min-width="180" />
+        <el-table-column label="逾期补录原因" width="160">
+          <template #default="{ row }">
+            <el-tag v-if="row.lateReason" type="warning" size="small">{{ row.lateReason }}</el-tag>
+            <span v-else style="color:#99aabb;">—</span>
+          </template>
+        </el-table-column>
       </el-table>
     </div>
 
@@ -242,7 +249,9 @@ async function loadPlanDetail() {
         contactAt: formatDateTime(x.contactedAt),
         methodName: x.methodName || '电话随访',
         reached: x.reached,
+        process: x.process || '—',
         outcome: x.outcome || (x.reached ? '已接通（待提交结果）' : `未接通，重试：${formatDateTime(x.retryAt)}`),
+        lateReason: x.lateReason || '',
       }))
 
       // 拉取本任务各次联系挂载的真实量表记录

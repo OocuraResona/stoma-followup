@@ -71,8 +71,14 @@
             <div style="font-size:12px;color:#5b7085;margin-top:4px;">
               方式：{{ rec.methodName }} ｜ 医护：{{ rec.staffName || primaryNurseName }} ｜ {{ formatDateTime(rec.contactedAt) }}
             </div>
+            <div v-if="rec.process" style="margin-top:6px;font-size:12px;color:#3d5366;">
+              <b>随访过程：</b>{{ rec.process }}
+            </div>
             <div v-if="rec.outcome" style="margin-top:6px;background:#eef7f6;padding:8px 10px;border-radius:8px;font-size:12.5px;color:#0a5753;">
               <b>随访结论：</b>{{ rec.outcome }}
+            </div>
+            <div v-if="rec.lateReason" style="margin-top:4px;font-size:11.5px;color:#b9770e;">
+              逾期补录说明：{{ rec.lateReason }}
             </div>
           </div>
         </div>

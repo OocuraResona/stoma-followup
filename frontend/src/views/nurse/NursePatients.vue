@@ -93,12 +93,16 @@
         <el-table-column label="随访时点" width="145">
           <template #default="{ row }">{{ planOffsetLabel(row.offsetDays) }}</template>
         </el-table-column>
-        <el-table-column prop="methodName" label="方式" width="100" />
-        <el-table-column label="接通" width="80">
+        <el-table-column prop="methodName" label="方式" width="95" />
+        <el-table-column label="接通" width="75">
           <template #default="{ row }"><el-tag size="small" :type="row.reached ? 'success' : 'danger'">{{ row.reached ? '接通' : '未接通' }}</el-tag></template>
         </el-table-column>
-        <el-table-column prop="outcome" label="随访结论" />
-        <el-table-column label="联系时间" width="150">
+        <el-table-column prop="process" label="随访过程" min-width="150" />
+        <el-table-column prop="outcome" label="随访结论" min-width="150" />
+        <el-table-column label="逾期补录原因" width="140">
+          <template #default="{ row }">{{ row.lateReason || '—' }}</template>
+        </el-table-column>
+        <el-table-column label="联系时间" width="145">
           <template #default="{ row }">{{ formatDateTime(row.contactedAt) }}</template>
         </el-table-column>
       </el-table>

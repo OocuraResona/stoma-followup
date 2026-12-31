@@ -35,8 +35,10 @@
         <el-table-column label="患者" width="120">
           <template #default="{ row }">{{ row.patientName || patientMap[row.patientId]?.name || '-' }}</template>
         </el-table-column>
-        <el-table-column label="关联随访计划" width="110">
-          <template #default="{ row }">计划 #{{ row.followupPlanId || row.planId }}</template>
+        <el-table-column label="对应随访阶段" width="160">
+          <template #default="{ row }">
+            {{ row.planOffsetDays !== null && row.planOffsetDays !== undefined ? planOffsetLabel(row.planOffsetDays) : `计划 #${row.followupPlanId || row.planId}` }}
+          </template>
         </el-table-column>
         <el-table-column label="问卷版本">
           <template #default="{ row }">{{ row.surveyTitle }} ({{ row.surveyVersion }})</template>
@@ -110,7 +112,7 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useAppStore } from '../../stores/appStore'
 import { backendApi, safeParseJson, syncIfConnected } from '../../api/client'
-import { formatDate, formatDateTime, normalizeBackendPatient, normalizeBackendPlan } from '../../api/dataHelpers'
+import { formatDate, formatDateTime, normalizeBackendPatient, normalizeBackendPlan, planOffsetLabel } from '../../api/dataHelpers'
 
 defineProps({ tab: { type: String, default: 'survey' } })
 const store = useAppStore()
