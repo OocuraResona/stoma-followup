@@ -71,6 +71,10 @@ public class OrgController {
     }
 
     // ==================== 科室管理（单院部署起点） ====================
+    /**
+     * 【接口：查科室列表】GET /api/v1/departments
+     * 作用：查询所有科室（单院部署下默认只有“肠外科（重医附一院）”）
+     */
     @GetMapping("/departments")
     public ApiResult<List<Department>> listDepartments() {
         dataScopeService.requireCurrentUser();
@@ -78,6 +82,10 @@ public class OrgController {
                 new LambdaQueryWrapper<Department>().orderByAsc(Department::getId)));
     }
 
+    /**
+     * 【接口：新增科室】POST /api/v1/departments（仅管理员可调用）
+     * 作用：检查科室名全局唯一后插入 t_department 表，并写审计日志
+     */
     @PostMapping("/departments")
     public ApiResult<Department> createDepartment(@Valid @RequestBody CreateDepartmentReq req) {
         LoginUser user = dataScopeService.requireCurrentUser();
@@ -102,6 +110,9 @@ public class OrgController {
         return ApiResult.ok(dept);
     }
 
+    /**
+     * 【接口：启用/停用科室】PUT /api/v1/departments/{id}/status（仅管理员可调用）
+     */
     @PutMapping("/departments/{id}/status")
     public ApiResult<Department> updateDepartmentStatus(@PathVariable Long id, @Valid @RequestBody StatusReq req) {
         LoginUser user = dataScopeService.requireCurrentUser();
@@ -156,6 +167,10 @@ public class OrgController {
     }
 
     // ==================== 用户管理（IF-48 / IF-49 / IF-50） ====================
+    /**
+     * 【接口：查用户账号列表】GET /api/v1/users（仅管理员可调用）
+     * 作用：把 t_user（账号）与 t_role（角色）、t_staff（医护姓名）、t_patient（患者姓名）聚合在一起返回给 P-26 页面
+     */
     @GetMapping("/users")
     public ApiResult<List<Map<String, Object>>> listUsers() {
         LoginUser current = dataScopeService.requireCurrentUser();
@@ -198,6 +213,10 @@ public class OrgController {
         return ApiResult.ok(rows);
     }
 
+    /**
+     * 【接口：启用/停用用户账号】PUT /api/v1/users/{id}/status（仅管理员可调用）
+     * 安全机制：如果是停用操作，会在同一事务里把该账号在 t_session 表里的所有登录会话立即注销踢下线！
+     */
     @PutMapping("/users/{id}/status")
     @Transactional
     public ApiResult<Map<String, Object>> updateUserStatus(@PathVariable Long id, @Valid @RequestBody StatusReq req) {
@@ -226,6 +245,10 @@ public class OrgController {
         return ApiResult.ok(Map.of("id", id, "status", req.status()));
     }
 
+    /**
+     * 【接口：管理员重置用户密码】POST /api/v1/users/{id}/reset-password（仅管理员可调用）
+     * 作用：把密码重置为 123456（BCrypt 散列）、清零失败锁号计数，并强制注销该用户所有旧登录会话
+     */
     @PostMapping("/users/{id}/reset-password")
     @Transactional
     public ApiResult<Map<String, Object>> resetUserPassword(@PathVariable Long id) {
@@ -253,6 +276,10 @@ public class OrgController {
     }
 
     // ==================== 医护人员管理（含联建账号与脱敏展示） ====================
+    /**
+     * 【接口：查医护人员列表】GET /api/v1/staff
+     * 作用：查询本科室所有医护档案，电话解密后脱敏成 138****1001 再返回给前端 P-25 页面
+     */
     @GetMapping("/staff")
     public ApiResult<List<Map<String, Object>>> listStaff() {
         LoginUser user = dataScopeService.requireCurrentUser();

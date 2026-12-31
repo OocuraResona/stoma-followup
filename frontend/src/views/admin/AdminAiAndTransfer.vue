@@ -240,13 +240,23 @@
 
       <el-table :data="store.tickets" border stripe>
         <el-table-column prop="id" label="工单号" width="75" />
-        <el-table-column label="患者" width="95">
-          <template #default="{ row }">{{ store.getPatientById(row.patientId)?.name }}</template>
+        <el-table-column label="患者 / 家属应急电话" width="170">
+          <template #default="{ row }">
+            <div style="font-weight:600;">{{ store.getPatientById(row.patientId)?.name || ('患者#' + row.patientId) }}</div>
+            <div v-if="store.getPatientById(row.patientId)?.familyContact" style="font-size:11.5px;color:#5b7085;">
+              {{ store.getPatientById(row.patientId)?.familyContact }}
+            </div>
+          </template>
         </el-table-column>
-        <el-table-column label="当前承接医护" width="120">
+        <el-table-column label="当前承接医护" width="110">
           <template #default="{ row }">{{ store.getStaffName(row.staffId) }}</template>
         </el-table-column>
-        <el-table-column prop="content" label="咨询内容" />
+        <el-table-column label="咨询内容" min-width="220">
+          <template #default="{ row }">
+            <el-tag v-if="String(row.content || '').startsWith('【急症高危')" type="danger" effect="dark" size="small" style="margin-right:6px;">急症高危</el-tag>
+            <span>{{ row.content }}</span>
+          </template>
+        </el-table-column>
         <el-table-column label="状态 / 超时" width="140">
           <template #default="{ row }">
             <el-tag :type="row.state === '待受理' ? 'danger' : 'success'">{{ row.state }}</el-tag>
@@ -374,8 +384,9 @@ async function loadTab(tabName) {
             transferLog: formattedLogs,
             createdAt: String(t.createdAt || '').replace('T', ' ').slice(0, 16),
             timeoutAlert: t.state === 0,
+            isEmergency: String(t.content || '').startsWith('【急症高危'),
           }
-        })
+        }).sort((a, b) => Number(b.isEmergency) - Number(a.isEmergency))
       }
     }
   } catch {}

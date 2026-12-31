@@ -35,6 +35,12 @@ public class AiController {
     private final KnowledgeSourceMapper sourceMapper;     // 操作 t_source（知识库切片快照表）
     private final EduArticleMapper articleMapper;         // 操作 t_article（宣教资料表）
     private final AiPromptMapper promptMapper;            // 操作 t_prompt（提示词版本表）
+    private final BindingMapper bindingMapper;          // 操作 t_binding（主管医护绑定表）
+    private final ConsultTicketMapper ticketMapper;     // 操作 t_ticket（人工咨询工单表）
+    private final NoticeRecordMapper noticeMapper;      // 操作 t_notice（告警通知表）
+    private final StaffMapper staffMapper;              // 操作 t_staff（医护档案表）
+    private final RoleMapper roleMapper;                // 操作 t_role（角色表）
+    private final UserMapper userMapper;                // 操作 t_user（账号表）
     private final DataScopeService dataScopeService;      // 权限守卫
     private final AuditService auditService;              // 操作审计日志
 
@@ -45,6 +51,12 @@ public class AiController {
             KnowledgeSourceMapper sourceMapper,
             EduArticleMapper articleMapper,
             AiPromptMapper promptMapper,
+            BindingMapper bindingMapper,
+            ConsultTicketMapper ticketMapper,
+            NoticeRecordMapper noticeMapper,
+            StaffMapper staffMapper,
+            RoleMapper roleMapper,
+            UserMapper userMapper,
             DataScopeService dataScopeService,
             AuditService auditService) {
         this.aiAdapterService = aiAdapterService;
@@ -53,6 +65,12 @@ public class AiController {
         this.sourceMapper = sourceMapper;
         this.articleMapper = articleMapper;
         this.promptMapper = promptMapper;
+        this.bindingMapper = bindingMapper;
+        this.ticketMapper = ticketMapper;
+        this.noticeMapper = noticeMapper;
+        this.staffMapper = staffMapper;
+        this.roleMapper = roleMapper;
+        this.userMapper = userMapper;
         this.dataScopeService = dataScopeService;
         this.auditService = auditService;
     }
@@ -167,11 +185,94 @@ public class AiController {
             savedId = q.getId();
         }
 
+        // 如果是急症红线预警：自动生成加急人工咨询工单 + 双端告警主管医护与科室管理员
+        Long emergencyTicketId = null;
+        int notifiedCount = 0;
+        if (reply.emergency() && current.getPatientId() != null) {
+            LocalDateTime now = LocalDateTime.now();
+            Binding binding = bindingMapper.selectOne(new LambdaQueryWrapper<Binding>()
+                    .eq(Binding::getPatientId, current.getPatientId())
+                    .eq(Binding::getActiveSlot, 1)
+                    .last("LIMIT 1"));
+            Long targetStaffId = binding != null ? binding.getStaffId() : null;
+            if (targetStaffId == null) {
+                Staff fallback = staffMapper.selectOne(new LambdaQueryWrapper<Staff>()
+                        .eq(Staff::getDepartmentId, current.getDepartmentId())
+                        .eq(Staff::getStatus, 1)
+                        .last("LIMIT 1"));
+                targetStaffId = fallback != null ? fallback.getId() : 1L;
+            }
+
+            // 1. 自动创建【急症高危】加急人工咨询工单
+            ConsultTicket ticket = new ConsultTicket();
+            ticket.setPatientId(current.getPatientId());
+            ticket.setStaffId(targetStaffId);
+            ticket.setQuestionId(savedId);
+            ticket.setContent("【急症高危·" + reply.matchedKeyword() + "】" + req.question());
+            ticket.setState(0); // 待受理（置顶告警）
+            ticket.setTransferLog("[]");
+            ticket.setCreatedAt(now);
+            ticket.setUpdatedAt(now);
+            ticketMapper.insert(ticket);
+            emergencyTicketId = ticket.getId();
+
+            // 2. 通知主管医护账号
+            Staff primaryStaff = staffMapper.selectById(targetStaffId);
+            if (primaryStaff != null && primaryStaff.getUserId() != null) {
+                sendEmergencyNotice(primaryStaff.getUserId(),
+                        "EMERGENCY_TICKET:" + ticket.getId() + ":STAFF",
+                        "【急症告警】患者触发高危关键词「" + reply.matchedKeyword() + "」，请立即电话联系患者或家属核实！工单 #" + ticket.getId(),
+                        now);
+                notifiedCount++;
+            }
+
+            // 3. 抄送本科室负责人/管理员账号（scope=2）
+            Role adminRole = roleMapper.selectOne(new LambdaQueryWrapper<Role>()
+                    .eq(Role::getScope, 2).last("LIMIT 1"));
+            if (adminRole != null) {
+                User adminUser = userMapper.selectOne(new LambdaQueryWrapper<User>()
+                        .eq(User::getDepartmentId, current.getDepartmentId())
+                        .eq(User::getRoleId, adminRole.getId())
+                        .last("LIMIT 1"));
+                if (adminUser != null && (primaryStaff == null || !adminUser.getId().equals(primaryStaff.getUserId()))) {
+                    sendEmergencyNotice(adminUser.getId(),
+                            "EMERGENCY_TICKET:" + ticket.getId() + ":ADMIN",
+                            "【急症抄送】患者触发高危关键词「" + reply.matchedKeyword() + "」，已自动建加急工单 #" + ticket.getId() + "，请重点督办！",
+                            now);
+                    notifiedCount++;
+                }
+            }
+
+            auditService.record(current.getUserId(), "EMERGENCY_ESCALATE",
+                    "t_ticket:" + ticket.getId(),
+                    "keyword=" + reply.matchedKeyword() + ",staffId=" + targetStaffId + ",notified=" + notifiedCount);
+        }
+
         auditService.record(current.getUserId(), "AI_QUESTION",
                 savedId != null ? "t_question:" + savedId : "ai:question",
                 "mode=" + reply.mode() + ",emergency=" + reply.emergency());
 
-        return ApiResult.ok(buildReplyMap(savedId, reply));
+        Map<String, Object> result = buildReplyMap(savedId, reply);
+        result.put("emergencyTicketId", emergencyTicketId);
+        result.put("notifiedCount", notifiedCount);
+        return ApiResult.ok(result);
+    }
+
+    /** 辅助方法：幂等写入一条急症高优先级站内告警到 t_notice 表 */
+    private void sendEmergencyNotice(Long userId, String eventRef, String body, LocalDateTime now) {
+        Long exists = noticeMapper.selectCount(new LambdaQueryWrapper<NoticeRecord>()
+                .eq(NoticeRecord::getUserId, userId)
+                .eq(NoticeRecord::getEventRef, eventRef));
+        if (exists != null && exists > 0) return;
+        NoticeRecord notice = new NoticeRecord();
+        notice.setUserId(userId);
+        notice.setEventRef(eventRef);
+        notice.setBody(body);
+        notice.setState(1);
+        notice.setRetries(0);
+        notice.setCreatedAt(now);
+        notice.setUpdatedAt(now);
+        noticeMapper.insert(notice);
     }
 
     /** 辅助方法：查询本科室当前启用（status=1）的最新知识库版本 */
