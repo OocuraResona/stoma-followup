@@ -1,7 +1,7 @@
 <template>
   <div>
     <div class="h5-card">
-      <strong style="color:#173a5e;">提交人工咨询工单（P-07 · IF-13）</strong>
+      <strong style="color:#173a5e;">提交人工咨询工单</strong>
       <div style="font-size:12px;color:#5b7085;margin:4px 0 8px;">工单将直达您的主管医护，超过 24 小时未受理将自动提醒科室负责人转派。</div>
       <van-field v-model="content" rows="3" autosize type="textarea" placeholder="请详细描述造口情况、持续时间及不适表现..." />
       <van-button type="primary" block size="small" style="margin-top:10px;" @click="submitTicket">提交人工咨询</van-button>

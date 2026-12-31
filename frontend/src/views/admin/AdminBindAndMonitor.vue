@@ -1,10 +1,10 @@
 <template>
   <div>
-    <!-- P-29 绑定审批 -->
+    <!-- 绑定审批 -->
     <div v-if="tab === 'approval'" class="page-card">
       <div class="page-header-row">
         <div class="page-title-block">
-          <h2>主管关系改绑 / 解绑审批 <el-tag size="small">P-29 · IF-56 / IF-57</el-tag></h2>
+          <h2>主管关系改绑 / 解绑审批</h2>
           <p>审批通过后自动关闭旧绑定、建立新绑定、保留历史记录并将未完成随访任务移交新主管医护</p>
         </div>
       </div>
@@ -33,7 +33,7 @@
       </el-table>
     </div>
 
-    <!-- P-30 随访计划、随访记录与任务监控（课次 11-3 / 11-4） -->
+    <!-- 随访计划、随访记录与任务监控 -->
     <div v-else>
       <div class="kpi-grid">
         <div class="kpi-card">
@@ -60,8 +60,8 @@
 
       <div class="page-card">
         <el-tabs v-model="activeSubTab">
-          <!-- Tab 1: 随访计划明细（课次 11-3） -->
-          <el-tab-pane label="随访计划管理（课次 11-3）" name="plans">
+          <!-- Tab 1: 随访计划明细 -->
+          <el-tab-pane label="随访计划管理" name="plans">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px;flex-wrap:wrap;">
               <div style="font-size:13px;color:#5b7085;">
                 覆盖任务名称、任务类型、推荐随访量表、主管医护、出院偏移策略与计划状态控制（暂停/恢复）
@@ -100,8 +100,8 @@
             </el-table>
           </el-tab-pane>
 
-          <!-- Tab 2: 随访记录明细（课次 11-4） -->
-          <el-tab-pane label="随访记录总览（课次 11-4）" name="records">
+          <!-- Tab 2: 随访记录明细 -->
+          <el-tab-pane label="随访记录总览" name="records">
             <div style="font-size:13px;color:#5b7085;margin-bottom:12px;">
               汇总科室所有随访执行记录：实际联系时间、随访方式、随访过程与结论、关联填写的 01–05 量表维度得分及逾期补录说明
             </div>
@@ -142,7 +142,7 @@
               </el-table-column>
             </el-table>
 
-            <h4 style="margin:0 0 10px;color:#153654;">失败提醒重试队列（IF-07 / IF-58）</h4>
+            <h4 style="margin:0 0 10px;color:#153654;">失败提醒重试队列</h4>
             <el-table :data="store.notices" border size="small">
               <el-table-column prop="type" label="提醒类型" width="170" />
               <el-table-column prop="receiver" label="接收人" width="150" />
@@ -153,7 +153,7 @@
               <el-table-column prop="retries" label="已重试" width="75" />
               <el-table-column label="操作" width="148">
                 <template #default="{ row }">
-                  <el-button v-if="row.status === '投递失败'" size="small" type="primary" @click="retryNotice(row)">立即重试(IF-58)</el-button>
+                  <el-button v-if="row.status === '投递失败'" size="small" type="primary" @click="retryNotice(row)">立即重试</el-button>
                   <span v-else style="font-size:12px;color:#1e7e34;">已送达</span>
                 </template>
               </el-table-column>

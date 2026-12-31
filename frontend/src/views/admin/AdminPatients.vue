@@ -2,7 +2,7 @@
   <div class="page-card">
     <div class="page-header-row">
       <div class="page-title-block">
-        <h2>患者档案总览（基本信息 + 手术信息 + 家属信息） <el-tag size="small">课次 10-3 · IF-22 / IF-23</el-tag></h2>
+        <h2>患者档案总览（基本信息 + 手术信息 + 家属信息）</h2>
         <p>科室负责人可检索本科室全部患者全生命周期档案，包含个人脱敏信息、紧急联系人/家属信息、手术出院与随访计划</p>
       </div>
       <div style="display:flex;gap:8px;align-items:center;">
@@ -48,7 +48,7 @@
     </el-table>
 
     <!-- 新建/编辑患者与家属信息 -->
-    <el-dialog v-model="showForm" :title="editingId ? '编辑患者与家属信息' : '新建患者档案（IF-23）'" width="500px">
+    <el-dialog v-model="showForm" :title="editingId ? '编辑患者与家属信息' : '新建患者档案'" width="500px">
       <el-form :model="form" label-width="95px">
         <el-form-item label="患者姓名" required><el-input v-model="form.name" /></el-form-item>
         <el-form-item label="住院号"><el-input v-model="form.hospitalNo" placeholder="如 ZY20261231" /></el-form-item>

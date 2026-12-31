@@ -1,8 +1,8 @@
 <template>
   <div>
     <div class="h5-card">
-      <strong style="color:#173a5e;">科室公益康复活动（P-08 · 课次 17-2）</strong>
-      <div style="font-size:12px;color:#5b7085;margin-top:4px;">支持查看活动详情与成果展示、实时防超额报名，截止前可取消报名并释放名额（IF-16 / IF-75）。</div>
+      <strong style="color:#173a5e;">科室公益康复活动</strong>
+      <div style="font-size:12px;color:#5b7085;margin-top:4px;">支持查看活动详情与成果展示、实时防超额报名，截止前可取消报名并释放名额。</div>
     </div>
 
     <van-empty v-if="activities.length === 0" description="暂无科室公益活动" image-size="56" />
@@ -23,7 +23,7 @@
       <div style="display:flex;gap:8px;margin-top:8px;">
         <van-button size="small" plain type="primary" @click="detailAct = act">详情/成果</van-button>
         <van-button v-if="!act.mySigned" type="primary" style="flex:1;" size="small" :disabled="act.remainingSlots <= 0" @click="enroll(act)">
-          {{ act.remainingSlots > 0 ? '立即报名（IF-16）' : '名额已满' }}
+          {{ act.remainingSlots > 0 ? '立即报名' : '名额已满' }}
         </van-button>
         <van-button v-else type="warning" plain style="flex:1;" size="small" @click="cancelEnroll(act)">
           取消报名并释放名额

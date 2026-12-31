@@ -38,8 +38,8 @@ import AdminActivityAndSurvey from '../views/admin/AdminActivityAndSurvey.vue'
 
 const routes = [
   { path: '/', redirect: '/login' },
-  { path: '/login', name: 'P-01', component: LoginView, meta: { public: true, title: '登录与退出 · P-01' } },
-  { path: '/scan-bind', name: 'P-02', component: ScanBindView, meta: { public: true, title: '首次扫码绑定 · P-02' } },
+  { path: '/login', name: 'P-01', component: LoginView, meta: { public: true, title: '账号登录' } },
+  { path: '/scan-bind', name: 'P-02', component: ScanBindView, meta: { public: true, title: '患者扫码注册' } },
 
   // Patient H5 (Vant 4)
   {
@@ -48,15 +48,15 @@ const routes = [
     meta: { role: 'patient' },
     children: [
       { path: '', redirect: '/patient/home' },
-      { path: 'home', name: 'P-03', component: PatientHome, meta: { title: '首页 · P-03' } },
-      { path: 'followups', name: 'P-04', component: PatientFollowups, meta: { title: '我的随访 · P-04' } },
-      { path: 'education', name: 'P-05', component: PatientEducation, meta: { title: '宣教资料 · P-05' } },
-      { path: 'ai-qa', name: 'P-06', component: PatientAiQa, meta: { title: '智能问答 · P-06' } },
-      { path: 'tickets', name: 'P-07', component: PatientTickets, meta: { title: '人工咨询 · P-07' } },
-      { path: 'activities', name: 'P-08', component: PatientActivities, meta: { title: '公益活动 · P-08' } },
-      { path: 'survey', name: 'P-09', component: PatientSurvey, meta: { title: '填写满意度问卷 · P-09' } },
-      { path: 'report', name: 'P-10', component: PatientReport, meta: { title: '康复报告 · P-10' } },
-      { path: 'profile', name: 'PatientProfile', component: PatientProfile, meta: { title: '个人中心 · 我的' } },
+      { path: 'home', name: 'P-03', component: PatientHome, meta: { title: '首页' } },
+      { path: 'followups', name: 'P-04', component: PatientFollowups, meta: { title: '我的随访' } },
+      { path: 'education', name: 'P-05', component: PatientEducation, meta: { title: '宣教资料' } },
+      { path: 'ai-qa', name: 'P-06', component: PatientAiQa, meta: { title: '智能问答' } },
+      { path: 'tickets', name: 'P-07', component: PatientTickets, meta: { title: '人工咨询' } },
+      { path: 'activities', name: 'P-08', component: PatientActivities, meta: { title: '公益活动' } },
+      { path: 'survey', name: 'P-09', component: PatientSurvey, meta: { title: '满意度问卷' } },
+      { path: 'report', name: 'P-10', component: PatientReport, meta: { title: '康复报告' } },
+      { path: 'profile', name: 'PatientProfile', component: PatientProfile, meta: { title: '个人中心' } },
     ]
   },
 

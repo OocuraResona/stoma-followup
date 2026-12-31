@@ -2,56 +2,47 @@
   <div class="login-wrap">
     <div class="login-card">
       <div class="login-left">
-        <div class="badge">重医附一院 · 肠外科单院试点</div>
+        <div class="badge">重庆医科大学附属第一医院 · 肠外科</div>
         <h1>造口术后随访管理系统</h1>
         <p class="lead">
-          三端统一登录入口（P-01） · 登录后按角色自动路由至对应端并动态过滤菜单
+          面向造口术后患者的全周期随访、临床量表评估与医患智能沟通平台
         </p>
         <div class="feature-list">
-          <div>✓ <b>患者端 H5</b>（Vue 3 + Vant 4 · 150% 适老化大字号）</div>
-          <div>✓ <b>医护端 Web</b>（Vue 3 + Element Plus 2.x · 随访/量表/报告）</div>
-          <div>✓ <b>管理端 Web</b>（科室负责人兼信息科 · RBAC/审批/监控）</div>
-          <div>✓ <b>全 38 页实时联动</b>（共享状态层 · 支持 9 步主流程全跑通）</div>
+          <div>✓ <b>患者端 H5</b>（随访提醒 / 居家宣教 / AI 咨询 / 适老化大字号）</div>
+          <div>✓ <b>医护端 Web</b>（患者建档 / 手术排期 / 电话随访 / 康复报告）</div>
+          <div>✓ <b>管理端 Web</b>（科室组织 / 量表与问卷维护 / 知识库与工单治理）</div>
+          <div>✓ <b>安全合规</b>（BCrypt 加密 / AES-GCM 隐私脱敏 / 急症红线预警）</div>
         </div>
-        <div class="foot-note">24 软工 14 班 · 罗灿（249971123） · 系统设计 V1.0 可交互原型</div>
+        <div class="foot-note">重医附一院肠外科造口术后随访系统</div>
       </div>
 
       <div class="login-right">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
           <h2 style="margin:0;color:#153654;">账号登录</h2>
           <el-tag size="small" :type="backendOnline ? 'success' : 'info'" effect="light">
-            {{ backendOnline ? 'Spring Boot 后端在线' : '离线演示模式' }}
+            {{ backendOnline ? '服务在线' : '离线模式' }}
           </el-tag>
         </div>
-        <p style="margin:0 0 18px;font-size:12.5px;color:#5b7085;">连续失败 5 次自动锁定 15 分钟（演示密码均为 123456）</p>
+        <p style="margin:0 0 18px;font-size:12.5px;color:#5b7085;">支持管理员、随访医护与已激活患者账号登录；连续失败 5 次自动锁定 15 分钟</p>
 
         <el-form :model="form" label-position="top" @submit.prevent="onLogin">
-          <el-form-item label="登录名">
+          <el-form-item label="登录账号 / 手机号">
             <el-input v-model="form.username" placeholder="请输入账号或手机号" size="large" clearable />
           </el-form-item>
-          <el-form-item label="密码">
+          <el-form-item label="登录密码">
             <el-input v-model="form.password" type="password" show-password placeholder="请输入密码" size="large" @keyup.enter="onLogin" />
           </el-form-item>
           <el-button type="primary" size="large" style="width:100%;margin-top:4px;" @click="onLogin">
-            登录系统（IF-01）
+            登录系统
           </el-button>
         </el-form>
 
-        <el-divider>一键切换演示账号</el-divider>
-
-        <div class="demo-grid">
-          <el-button size="small" plain type="primary" @click="quickLogin('admin')">管理端 · admin</el-button>
-          <el-button size="small" plain type="success" @click="quickLogin('nurse_wang')">医护端 · nurse_wang</el-button>
-          <el-button size="small" plain type="info" @click="quickLogin('nurse_chen')">医护端 · nurse_chen</el-button>
-          <el-button size="small" plain type="warning" @click="quickLogin('patient_li')">患者 H5 · patient_li</el-button>
-        </div>
-
-        <div class="qr-box">
+        <div class="qr-box" style="margin-top:22px;">
           <div>
-            <strong style="color:#087b76;">首次出院患者？</strong>
-            <div style="font-size:12px;color:#566b80;margin-top:2px;">无需预建账号，扫描绑定码核验身份并激活</div>
+            <strong style="color:#087b76;">首次出院患者注册？</strong>
+            <div style="font-size:12px;color:#566b80;margin-top:2px;">凭医护出示的二维码绑定码核验身份、完善家属信息并设置密码</div>
           </div>
-          <el-button type="success" size="small" @click="router.push('/scan-bind')">进入 P-02 首次扫码</el-button>
+          <el-button type="success" size="small" @click="router.push('/scan-bind')">患者扫码注册</el-button>
         </div>
       </div>
     </div>
@@ -68,7 +59,7 @@ import { performUnifiedLogin, homeRouteForRole } from '../api/authHelper'
 
 const router = useRouter()
 const store = useAppStore()
-const form = reactive({ username: 'nurse_wang', password: '123456' })
+const form = reactive({ username: '', password: '' })
 const backendOnline = ref(false)
 
 onMounted(async () => {

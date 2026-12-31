@@ -1,7 +1,7 @@
 <template>
   <div>
     <div class="h5-card">
-      <strong style="color:#173a5e;">我的随访计划（P-04 · 基准 D0/+7/+30/+90/+180）</strong>
+      <strong style="color:#173a5e;">我的随访计划</strong>
       <div style="font-size:12px;color:#5b7085;margin-top:4px;">按出院日自动排期，暂停时不发送提醒，点击任务查看医护随访结论。</div>
     </div>
 

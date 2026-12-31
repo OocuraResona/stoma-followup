@@ -19,7 +19,6 @@
             :class="{ active: route.path === item.path }"
           >
             <span>{{ item.label }}</span>
-            <span class="desk-nav-code">{{ item.code }}</span>
           </router-link>
         </div>
       </div>
@@ -28,27 +27,11 @@
     <div class="desk-main">
       <header class="desk-topbar">
         <div style="display:flex;align-items:center;gap:10px;">
-          <el-tag type="primary" effect="dark">{{ route.meta.code || 'WEB' }}</el-tag>
           <strong style="font-size:15px;color:#153654;">{{ route.meta.title }}</strong>
-          <el-tag size="small" type="success" effect="plain">单院单科室试点 · 肠外科</el-tag>
+          <el-tag size="small" type="success" effect="plain">重医附一院 · 肠外科</el-tag>
         </div>
 
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-          <el-dropdown @command="quickSwitch">
-            <el-button size="small" plain type="primary">
-              快速切换演示角色 <el-icon class="el-icon--right"><ArrowDown /></el-icon>
-            </el-button>
-            <template #dropdown>
-              <el-dropdown-menu>
-                <el-dropdown-item command="admin">管理端 · 张敏（科室负责人）</el-dropdown-item>
-                <el-dropdown-item command="nurse_wang">医护端 · 王琳（主管护师）</el-dropdown-item>
-                <el-dropdown-item command="nurse_chen">医护端 · 陈静（同科非负责/专项授权测试）</el-dropdown-item>
-                <el-dropdown-item command="patient_li" divided>患者端 H5 · 李明（Vant 4）</el-dropdown-item>
-                <el-dropdown-item command="scan">体验 P-02 首次扫码绑定激活</el-dropdown-item>
-              </el-dropdown-menu>
-            </template>
-          </el-dropdown>
-
           <el-button size="small" plain @click="handleRefreshOrOfflineReset">
             {{ isBackendConnected ? '刷新同步' : '重置演示数据' }}
           </el-button>
@@ -180,20 +163,6 @@ const adminMenus = [
 ]
 
 const menuGroups = computed(() => (store.session.roleCode === 'admin' ? adminMenus : nurseMenus))
-
-async function quickSwitch(cmd) {
-  if (cmd === 'scan') {
-    router.push('/scan-bind')
-    return
-  }
-  const res = await performUnifiedLogin(store, cmd, '123456')
-  if (res.ok) {
-    ElMessage.success(`已切换至：${res.displayName}`)
-    router.push(homeRouteForRole(res.roleCode))
-  } else {
-    ElMessage.error(res.msg || '切换角色失败')
-  }
-}
 
 function handleRefreshOrOfflineReset() {
   if (hasBackendAuth()) {

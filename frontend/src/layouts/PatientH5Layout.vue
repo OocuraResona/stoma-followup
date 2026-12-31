@@ -2,14 +2,12 @@
   <div class="h5-stage">
     <div class="h5-stage-bar">
       <div style="display:flex;align-items:center;gap:6px;">
-        <van-tag type="primary" size="medium">患者端 H5 · Vant 4</van-tag>
+        <van-tag type="primary" size="medium">患者端 · 肠外科随访</van-tag>
         <van-button size="mini" :type="store.session.largeFont ? 'success' : 'default'" @click="toggleFont">
           {{ store.session.largeFont ? '大字号 150%：开' : '大字号 150%：关' }}
         </van-button>
       </div>
       <div style="display:flex;gap:6px;">
-        <van-button size="mini" type="primary" plain @click="switchTo('nurse_wang')">切医护端</van-button>
-        <van-button size="mini" type="warning" plain @click="switchTo('admin')">切管理端</van-button>
         <van-button size="mini" plain @click="handleLogout">退出</van-button>
       </div>
     </div>
@@ -49,9 +47,9 @@
 
 <script setup>
 import { useRoute, useRouter } from 'vue-router'
-import { showToast, showFailToast } from 'vant'
+import { showToast } from 'vant'
 import { useAppStore } from '../stores/appStore'
-import { performUnifiedLogin, performUnifiedLogout, homeRouteForRole } from '../api/authHelper'
+import { performUnifiedLogout } from '../api/authHelper'
 
 const route = useRoute()
 const router = useRouter()
@@ -60,15 +58,6 @@ const store = useAppStore()
 function toggleFont() {
   store.setWindowSession({ largeFont: !store.session.largeFont })
   showToast(store.session.largeFont ? '已开启 150% 适老化大字号' : '已恢复标准字号')
-}
-
-async function switchTo(user) {
-  const res = await performUnifiedLogin(store, user, '123456')
-  if (res.ok) {
-    router.push(homeRouteForRole(res.roleCode))
-  } else {
-    showFailToast(res.msg || '切换失败')
-  }
 }
 
 async function handleLogout() {

@@ -1,13 +1,13 @@
 <template>
   <div>
-    <!-- P-36 公益活动与成果展示（课次 12-4） -->
+    <!-- 公益活动与成果展示 -->
     <div v-if="tab === 'activity'" class="page-card">
       <div class="page-header-row">
         <div class="page-title-block">
-          <h2>公益康复活动与成果展示 <el-tag size="small">P-36 · 课次 12-4</el-tag></h2>
+          <h2>公益康复活动与成果展示</h2>
           <p>覆盖活动通知发布、患者报名名单与到场签到核对、实际开展登记及成果展示全环节</p>
         </div>
-        <el-button type="primary" size="small" @click="showAct = true">发布新公益活动（IF-68）</el-button>
+        <el-button type="primary" size="small" @click="showAct = true">发布新公益活动</el-button>
       </div>
 
       <el-table :data="store.activities" border stripe>
@@ -30,7 +30,7 @@
         </el-table-column>
       </el-table>
 
-      <el-dialog v-model="showAct" title="发布公益活动通知（IF-68）" width="480px">
+      <el-dialog v-model="showAct" title="发布公益活动通知" width="480px">
         <el-form :model="actForm" label-width="95px">
           <el-form-item label="活动主题" required><el-input v-model="actForm.title" /></el-form-item>
           <el-form-item label="活动地点" required><el-input v-model="actForm.location" /></el-form-item>
@@ -62,7 +62,7 @@
         </el-table>
       </el-drawer>
 
-      <el-dialog v-model="showSum" title="登记实际开展时间与活动小结（IF-70）" width="460px">
+      <el-dialog v-model="showSum" title="登记实际开展时间与活动小结" width="460px">
         <el-form label-width="95px">
           <el-form-item label="实际开展"><el-input v-model="sumForm.actualAt" /></el-form-item>
           <el-form-item label="活动小结"><el-input v-model="sumForm.summary" type="textarea" rows="4" /></el-form-item>
@@ -90,11 +90,11 @@
       </el-dialog>
     </div>
 
-    <!-- P-37 满意度调查问卷与题目管理（课次 12-1 / 12-2） -->
+    <!-- 满意度调查问卷与题目管理 -->
     <div v-else-if="tab === 'design'" class="page-card">
       <div class="page-header-row">
         <div class="page-title-block">
-          <h2>满意度调查问卷与题目管理 <el-tag size="small">P-37 · 课次 12-1 / 12-2</el-tag></h2>
+          <h2>满意度调查问卷与题目管理</h2>
           <p>独立于医疗随访量表维护；支持新建问卷、增删改题目与选项（单选/多选/简答）并发布新版本</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -103,7 +103,7 @@
           </el-select>
           <el-button size="small" type="success" plain @click="openNewSurvey">新建问卷</el-button>
           <el-button size="small" type="primary" @click="openAddSq">新增题目</el-button>
-          <el-button size="small" type="warning" plain @click="publishSurveyVersion">发布新版本（IF-71）</el-button>
+          <el-button size="small" type="warning" plain @click="publishSurveyVersion">发布新版本</el-button>
         </div>
       </div>
 
@@ -159,12 +159,12 @@
       </el-dialog>
     </div>
 
-    <!-- P-38 满意度问卷统计 -->
+    <!-- 满意度问卷统计 -->
     <div v-else class="page-card">
       <div class="page-header-row">
         <div class="page-title-block">
-          <h2>满意度问卷回收统计 <el-tag size="small">P-38 · IF-72</el-tag></h2>
-          <p>按问卷版本汇总发放数、回收数、回收率及各题选项分布（患者端 P-09 提交后此处实时更新）</p>
+          <h2>满意度问卷回收统计</h2>
+          <p>按问卷版本汇总发放数、回收数、回收率及各题选项分布（患者端 提交后此处实时更新）</p>
         </div>
       </div>
 
@@ -240,7 +240,7 @@ const sqForm = reactive({ qid: '', type: 'single', text: '', required: true, opt
 const showNewSurvey = ref(false)
 const newSurveyForm = reactive({ title: '', version: 'v1.0' })
 
-// P-38 统计状态（优先真实后端数据，离线时回退 store）
+// 统计状态（优先真实后端数据，离线时回退 store）
 const remoteInvitations = ref(null)
 const statsDispatched = computed(() =>
   remoteInvitations.value !== null ? remoteInvitations.value.length : store.invitations.length
@@ -333,7 +333,7 @@ async function saveAct() {
     }))
     store.activities.unshift({ id: r.synced ? r.data.id : Date.now(), deptId: 1, ...actForm, signedCount: 0, status: '报名中', actualAt: '', summary: '' })
     store.logAudit('发布公益活动', actForm.title)
-    ElMessage.success('活动已发布至患者端 H5（P-08）')
+    ElMessage.success('活动已发布至患者端 H5')
     showAct.value = false
     actForm.title = ''
   } catch (e) { ElMessage.error(e.message) }
@@ -469,7 +469,7 @@ async function publishSurveyVersion() {
     store.surveys.unshift(clone)
     selectedSurveyId.value = clone.id
     store.logAudit('发布满意度问卷新版本', newVer)
-    ElMessage.success(`已发布满意度问卷 ${newVer}，医护端 P-22 可立即选用`)
+    ElMessage.success(`已发布满意度问卷 ${newVer}，医护端 可立即选用`)
   } catch (e) { ElMessage.error(e.message) }
 }
 </script>

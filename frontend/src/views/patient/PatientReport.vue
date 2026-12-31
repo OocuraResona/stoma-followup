@@ -1,7 +1,7 @@
 <template>
   <div>
     <div class="h5-card">
-      <strong style="color:#173a5e;">我的阶段康复报告（P-10 · 仅本人可见）</strong>
+      <strong style="color:#173a5e;">我的阶段康复报告</strong>
       <div style="font-size:12px;color:#5b7085;margin-top:4px;">按手术与统计截止日递增版本号保留快照，趋势严格按同表同版本同维度展示。</div>
     </div>
 

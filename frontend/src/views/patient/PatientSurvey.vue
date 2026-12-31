@@ -1,8 +1,8 @@
 <template>
   <div>
     <div class="h5-card">
-      <strong style="color:#173a5e;">随访服务满意度问卷（P-09 · 课次 17-3）</strong>
-      <div style="font-size:12px;color:#5b7085;margin-top:4px;">独立于医疗随访量表发放与回收，提交后即时同步至管理端统计（P-38）。</div>
+      <strong style="color:#173a5e;">随访服务满意度问卷</strong>
+      <div style="font-size:12px;color:#5b7085;margin-top:4px;">独立于医疗随访量表发放与回收，提交后即时同步至管理端统计。</div>
     </div>
 
     <van-empty v-if="pendingInvs.length === 0" description="暂无待填写的满意度问卷" image-size="56" />
@@ -29,7 +29,7 @@
         <van-field v-else v-model="getAnswerBucket(inv.id)[q.qid]" type="textarea" rows="2" placeholder="选填，欢迎提出宝贵建议" />
       </div>
 
-      <van-button type="success" block :loading="submitting" @click="submitSurvey(inv)">提交答卷（IF-18）</van-button>
+      <van-button type="success" block :loading="submitting" @click="submitSurvey(inv)">提交答卷</van-button>
     </div>
 
     <div v-if="doneInvs.length > 0" class="h5-card" style="background:#eef8f7;color:#0a5753;font-size:13px;">

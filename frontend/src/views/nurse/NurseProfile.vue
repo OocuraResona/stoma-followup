@@ -6,7 +6,7 @@
         <div class="page-card">
           <div class="page-header-row">
             <div class="page-title-block">
-              <h2>医护个人中心 <el-tag size="small">课次 16-4 · 基本信息</el-tag></h2>
+              <h2>医护个人中心</h2>
               <p>展示本人执业档案、科室归属、主管患者与待办随访概况</p>
             </div>
             <el-tag type="success">单院单科室试点</el-tag>
@@ -45,8 +45,8 @@
         <div class="page-card" style="text-align:center;">
           <div class="page-header-row" style="text-align:left;">
             <div class="page-title-block">
-              <h2>我的医患绑定二维码 <el-tag size="small" type="success">IF-31</el-tag></h2>
-              <p>患者扫码即可在 P-02 完成医患关系绑定与家属信息登记</p>
+              <h2>我的医患绑定二维码</h2>
+              <p>患者扫码即可在 完成医患关系绑定与家属信息登记</p>
             </div>
           </div>
 
@@ -78,7 +78,7 @@
             <div v-if="latestBindCode" style="margin-top:10px;font-size:12.5px;color:#0a5753;">
               最新有效码：<span class="mono-code" style="font-weight:700;font-size:14px;">{{ latestBindCode.code }}</span>
               <span style="margin-left:8px;color:#6b8096;">有效期至 {{ latestBindCode.expiresAt }}</span>
-              <el-button size="small" link type="success" @click="router.push('/scan-bind')">去 P-02 体验扫码</el-button>
+              <el-button size="small" link type="success" @click="router.push({ path: '/scan-bind', query: { code: latestBindCode.code } })">打开扫码注册页</el-button>
             </div>
           </div>
         </div>

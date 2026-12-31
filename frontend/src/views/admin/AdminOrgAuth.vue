@@ -1,10 +1,10 @@
 <template>
   <div>
-    <!-- P-24 科室管理（单院部署起点，无医院实体） -->
+    <!-- 科室管理（单院部署起点，无医院实体） -->
     <div v-if="tab === 'dept'" class="page-card">
       <div class="page-header-row">
         <div class="page-title-block">
-          <h2>科室管理 <el-tag size="small">P-24 · IF-44 / IF-45</el-tag></h2>
+          <h2>科室管理</h2>
           <p>面向重医附一院单院单科室部署，组织起点为科室，科室名称全局唯一（UQ: name）</p>
         </div>
         <el-button type="primary" size="small" @click="showDept = true">新增科室</el-button>
@@ -22,7 +22,7 @@
           </template>
         </el-table-column>
       </el-table>
-      <el-dialog v-model="showDept" title="新增科室（IF-45）" width="420px">
+      <el-dialog v-model="showDept" title="新增科室" width="420px">
         <el-form :model="deptForm" label-width="85px">
           <el-form-item label="科室名称" required><el-input v-model="deptForm.name" /></el-form-item>
           <el-form-item label="联系电话"><el-input v-model="deptForm.phone" /></el-form-item>
@@ -34,11 +34,11 @@
       </el-dialog>
     </div>
 
-    <!-- P-25 医护人员管理与个人二维码生成（课次 10-2） -->
+    <!-- 医护人员管理与个人二维码生成 -->
     <div v-else-if="tab === 'staff'" class="page-card">
       <div class="page-header-row">
         <div class="page-title-block">
-          <h2>医护人员管理与个人二维码 <el-tag size="small">P-25 · IF-46 / IF-47</el-tag></h2>
+          <h2>医护人员管理与个人二维码</h2>
           <p>唯一工号建档并自动联建医护账号（默认密码 123456）；支持生成每名医护专属绑定二维码供患者扫码</p>
         </div>
         <el-button type="primary" size="small" @click="showStaff = true">新增医护人员（自动建号）</el-button>
@@ -96,7 +96,7 @@
             扫码入口：{{ qrPayload }}
           </div>
           <p style="font-size:12px;color:#6c7f93;margin:8px 0 0;">
-            出院患者微信扫码进入 P-02 页面，核验身份与家属信息即可完成绑定激活
+            出院患者微信扫码进入 页面，核验身份与家属信息即可完成绑定激活
           </p>
         </div>
         <template #footer>
@@ -106,11 +106,11 @@
       </el-dialog>
     </div>
 
-    <!-- P-26 用户管理（课次 10-1） -->
+    <!-- 用户管理 -->
     <div v-else-if="tab === 'users'" class="page-card">
       <div class="page-header-row">
         <div class="page-title-block">
-          <h2>账号管理（统一表 t_user） <el-tag size="small">P-26 · IF-48 / IF-49 / IF-50</el-tag></h2>
+          <h2>账号管理（统一表 t_user）</h2>
           <p>概念层区分管理员账号、医护账号与患者账号，逻辑表归并至 t_user；停用/重置密码立即失效会话</p>
         </div>
         <el-input v-model="userKw" size="small" placeholder="搜索登录名或姓名" style="width:210px;" clearable />
@@ -136,21 +136,21 @@
             </template>
             <template v-else>
               <el-button size="small" link type="warning" @click="toggleUser(row)">{{ row.status === 1 ? '停用' : '启用' }}</el-button>
-              <el-button size="small" link type="primary" @click="resetPwd(row)">重置密码(IF-50)</el-button>
+              <el-button size="small" link type="primary" @click="resetPwd(row)">重置密码</el-button>
             </template>
           </template>
         </el-table-column>
       </el-table>
     </div>
 
-    <!-- P-27 角色与授权（含限时专项患者访问授权 t_patient_grant IF-78） -->
+    <!-- 角色与授权（含限时专项患者访问授权 t_patient_grant IF-78） -->
     <div v-else-if="tab === 'roles'" class="page-card">
       <div class="page-header-row">
         <div class="page-title-block">
-          <h2>角色与限时专项授权 <el-tag size="small">P-27 · IF-51 / IF-52 / IF-53 / IF-78</el-tag></h2>
+          <h2>角色与限时专项授权</h2>
           <p>维护 RBAC 角色菜单与数据范围，并支持向同科非负责医护签发限时专项访问权（t_patient_grant）</p>
         </div>
-        <el-button type="success" size="small" @click="showGrant = true">签发同科医护限时专项授权（IF-78）</el-button>
+        <el-button type="success" size="small" @click="showGrant = true">签发同科医护限时专项授权</el-button>
       </div>
 
       <el-table :data="store.roles" border size="small" style="margin-bottom:18px;">
@@ -185,7 +185,7 @@
         </el-table-column>
       </el-table>
 
-      <el-dialog v-model="showGrant" title="授予同科非负责医护限时专项访问权（IF-78）" width="460px">
+      <el-dialog v-model="showGrant" title="授予同科非负责医护限时专项访问权" width="460px">
         <el-form :model="grantForm" label-width="100px">
           <el-form-item label="目标患者">
             <el-select v-model="grantForm.patientId" style="width:100%;">
@@ -207,11 +207,11 @@
       </el-dialog>
     </div>
 
-    <!-- P-28 字典与操作日志 -->
+    <!-- 字典与操作日志 -->
     <div v-else class="page-card">
       <div class="page-header-row">
         <div class="page-title-block">
-          <h2>随访方式字典与操作审计日志 <el-tag size="small">P-28 · IF-33 / IF-54 / IF-55</el-tag></h2>
+          <h2>随访方式字典与操作审计日志</h2>
           <p>维护随访方式字典（停用后历史可读）；关键操作全量记入 t_audit 保留至少 1 年</p>
         </div>
       </div>

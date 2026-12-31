@@ -1,11 +1,11 @@
 <template>
   <div>
-    <!-- P-22 发放满意度问卷（支持单发 / 批量推送，且展示真实回收态） -->
+    <!-- 发放满意度问卷（支持单发 / 批量推送，且展示真实回收态） -->
     <div v-if="tab === 'survey'" class="page-card">
       <div class="page-header-row">
         <div class="page-title-block">
-          <h2>发放独立满意度问卷 <el-tag size="small">P-22 · 课次 16-1</el-tag></h2>
-          <p>支持按随访任务手动单发或勾选多条随访任务按批次推送（同一任务同版本自动幂等防重）；也可在 P-19 随访完成时自动推送</p>
+          <h2>发放独立满意度问卷</h2>
+          <p>支持按随访任务手动单发或勾选多条随访任务按批次推送（同一任务同版本自动幂等防重）；也可在 随访完成时自动推送</p>
         </div>
       </div>
 
@@ -26,7 +26,7 @@
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" :loading="sending" @click="sendSurveyBatch">按批次发放问卷（IF-42）</el-button>
+          <el-button type="primary" :loading="sending" @click="sendSurveyBatch">按批次发放问卷</el-button>
         </el-form-item>
       </el-form>
 
@@ -51,11 +51,11 @@
       </el-table>
     </div>
 
-    <!-- P-23 生成康复报告 -->
+    <!-- 生成康复报告 -->
     <div v-else class="page-card">
       <div class="page-header-row">
         <div class="page-title-block">
-          <h2>生成多版本康复分析报告 <el-tag size="small">P-23 · IF-43 / IF-20</el-tag></h2>
+          <h2>生成多版本康复分析报告</h2>
           <p>按手术与统计截止日汇总到期完成比及同表同版本维度趋势；补录后可重新生成递增版本，旧版快照完整保留</p>
         </div>
       </div>
@@ -75,7 +75,7 @@
           <el-input v-model="repForm.cutoff" style="width:140px;" placeholder="YYYY-MM-DD" />
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" :loading="sending" @click="doGenReport">生成新版康复报告（IF-43）</el-button>
+          <el-button type="primary" :loading="sending" @click="doGenReport">生成新版康复报告</el-button>
         </el-form-item>
       </el-form>
 
@@ -232,7 +232,7 @@ async function sendSurveyBatch() {
       if (r.synced) okCount++
     }
     if (okCount > 0) {
-      ElMessage.success(`已成功向 ${okCount} 个随访任务发放满意度问卷（患者 H5 P-09 立即可填）`)
+      ElMessage.success(`已成功向 ${okCount} 个随访任务发放满意度问卷（患者 H5 立即可填）`)
       await loadData()
       return
     }
@@ -259,7 +259,7 @@ async function doGenReport() {
   try {
     const r = await syncIfConnected(() => backendApi.generateReport(repForm.surgeryId, repForm.cutoff || null))
     if (r.synced && r.data) {
-      ElMessage.success(`已生成康复报告 v${r.data.version}（已同步至患者端 P-10）`)
+      ElMessage.success(`已生成康复报告 v${r.data.version}（已同步至患者端）`)
       await loadData()
       return
     }

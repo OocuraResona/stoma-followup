@@ -153,6 +153,7 @@ export const backendApi = {
   submitResult: (attemptId, payload) => apiRequest(`/api/v1/attempts/${attemptId}/result`, { method: 'POST', body: payload }),
   listScaleRecords: (attemptId) => apiRequest(`/api/v1/scale-records?attemptId=${attemptId}`),
   saveScaleRecord: (payload) => apiRequest('/api/v1/scale-records', { method: 'POST', body: payload }),
+  deleteScaleRecord: (id) => apiRequest(`/api/v1/scale-records/${id}`, { method: 'DELETE' }),
 
   listScales: () => apiRequest('/api/v1/scales'),
   createScale: (payload) => apiRequest('/api/v1/scales', { method: 'POST', body: payload }),

@@ -522,6 +522,37 @@ public class ClinicalController {
         return ApiResult.ok(rec);
     }
 
+    /**
+     * 取消/移除未提交随访任务中误填的量表记录（已访任务自动锁定不可删除）
+     */
+    @DeleteMapping("/scale-records/{id}")
+    public ApiResult<Void> deleteScaleRecord(@PathVariable Long id) {
+        LoginUser user = dataScopeService.requireCurrentUser();
+        if (user.getStaffId() == null) {
+            throw new BizException(40314, HttpStatus.FORBIDDEN, "仅医护可取消量表记录");
+        }
+        ScaleRecord rec = scaleRecordMapper.selectById(id);
+        if (rec == null) {
+            throw new BizException(40416, HttpStatus.NOT_FOUND, "量表记录不存在");
+        }
+        FollowupAttempt attempt = attemptMapper.selectById(rec.getAttemptId());
+        if (attempt != null) {
+            FollowupPlan plan = planMapper.selectById(attempt.getFollowupPlanId());
+            if (plan != null) {
+                Surgery surgery = surgeryMapper.selectById(plan.getSurgeryId());
+                if (surgery != null) {
+                    requireAccessiblePatient(user, surgery.getPatientId());
+                }
+                if (Integer.valueOf(2).equals(plan.getState())) {
+                    throw new BizException(40912, HttpStatus.CONFLICT, "该随访任务已提交完成，历史量表记录不可取消");
+                }
+            }
+        }
+        scaleRecordMapper.deleteById(id);
+        auditService.record(user.getUserId(), "SCALE_RECORD_DELETE", "t_scale_record:" + id, "removed before submit");
+        return ApiResult.ok();
+    }
+
     private String computeDimensionScores(ScaleTemplate scale, String answersJson) {
         try {
             JsonNode rules = objectMapper.readTree(scale.getRules());

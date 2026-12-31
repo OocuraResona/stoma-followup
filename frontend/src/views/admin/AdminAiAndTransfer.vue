@@ -1,11 +1,11 @@
 <template>
   <div>
-    <!-- P-33 大模型选择、API 集成与知识库切片构建（课次 13-14 核心） -->
+    <!-- 大模型选择、API 集成与知识库切片构建 -->
     <div v-if="tab === 'kb'">
       <div class="page-card" style="margin-bottom:16px;">
         <div class="page-header-row">
           <div class="page-title-block">
-            <h2>大模型选择与 API 集成配置 <el-tag size="small" type="success">课次 13-14 · 大模型治理</el-tag></h2>
+            <h2>大模型选择与 API 集成配置</h2>
             <p>配置推理模型型号、温度、超时降级策略；支持一键检测模型 API 连通性与知识库安全兜底状态</p>
           </div>
           <div style="display:flex;gap:8px;">
@@ -67,10 +67,10 @@
       <div class="page-card">
         <div class="page-header-row">
           <div class="page-title-block">
-            <h2>AI 知识库构建与切片审核 <el-tag size="small">P-33 · IF-63 / IF-64</el-tag></h2>
+            <h2>AI 知识库构建与切片审核</h2>
             <p>勾选已发布宣教构建知识库切片快照（t_source），支持查看切片内容与历史版本一键回滚切换</p>
           </div>
-          <el-button type="primary" size="small" @click="openBuildKb">构建新版本知识库（IF-64）</el-button>
+          <el-button type="primary" size="small" @click="openBuildKb">构建新版本知识库</el-button>
         </div>
 
         <el-table :data="store.knowledge" border stripe>
@@ -126,14 +126,14 @@
       </div>
     </div>
 
-    <!-- P-34 提示词工程、迭代优化与在线 RAG 调试台（课次 13-14 核心） -->
+    <!-- 提示词工程、迭代优化与在线 RAG 调试台 -->
     <div v-else-if="tab === 'prompt'">
       <el-row :gutter="16">
         <el-col :xs="24" :xl="13" :lg="13">
           <div class="page-card" style="margin-bottom:16px;">
             <div class="page-header-row">
               <div class="page-title-block">
-                <h2>提示词工程与版本迭代 <el-tag size="small">P-34 · IF-65 / IF-66</el-tag></h2>
+                <h2>提示词工程与版本迭代</h2>
                 <p>编辑系统提示词、支持版本回滚与急症红线拦截词维护；可先在右侧调试台验证效果再正式发布</p>
               </div>
             </div>
@@ -180,21 +180,15 @@
           <div class="page-card">
             <div class="page-header-row">
               <div class="page-title-block">
-                <h2>AI 在线调试与服务验证台 <el-tag size="small" type="warning">RAG 沙盒</el-tag></h2>
+                <h2>AI 在线调试与服务验证台</h2>
                 <p>实时验证知识库检索命中、提示词引导效果、急症红线拦截与接口响应耗时</p>
               </div>
             </div>
 
-            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
-              <el-button size="small" plain @click="debugQuestion = '造口底盘剪口应该留多大，边缘发红渗漏怎么办？'">测试：护理问答</el-button>
-              <el-button size="small" plain @click="debugQuestion = '造口术后饮食能不能吃芹菜和坚果？'">测试：饮食问答</el-button>
-              <el-button size="small" type="danger" plain @click="debugQuestion = '昨晚造口发黑并且剧烈腹痛怎么办？'">测试：急症红线拦截</el-button>
-            </div>
-
-            <el-input v-model="debugQuestion" type="textarea" rows="3" placeholder="输入患者模拟提问..." style="margin-bottom:10px;" />
+            <el-input v-model="debugQuestion" type="textarea" rows="3" placeholder="输入患者模拟提问，例如居家护理、饮食或造口异常问题..." style="margin-bottom:10px;" />
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
               <el-checkbox v-model="useDraftInDebug">使用左侧草稿提示词对比测试</el-checkbox>
-              <el-button type="primary" :loading="debugging" @click="runDebug">运行 RAG 调试</el-button>
+              <el-button type="primary" :loading="debugging" @click="runDebug">运行调试</el-button>
             </div>
 
             <template v-if="debugResult">
@@ -229,12 +223,12 @@
       </el-row>
     </div>
 
-    <!-- P-35 人工咨询工单监控与转派 -->
+    <!-- 人工咨询工单监控与转派 -->
     <div v-else class="page-card">
       <div class="page-header-row">
         <div class="page-title-block">
-          <h2>人工咨询工单监控与转派 <el-tag size="small">P-35 · IF-14 / IF-67</el-tag></h2>
-          <p>对超时未受理或需造口治疗师介入的工单执行转派，完整记录历次转派轨迹（transfer_log）</p>
+          <h2>人工咨询工单监控与转派</h2>
+          <p>对超时未受理、急症高危或需造口治疗师介入的工单执行转派，完整记录历次转派轨迹</p>
         </div>
       </div>
 
@@ -271,12 +265,12 @@
         </el-table-column>
         <el-table-column label="操作" width="130">
           <template #default="{ row }">
-            <el-button v-if="row.state !== '已结束'" size="small" type="warning" @click="openTransfer(row)">转派医护(IF-67)</el-button>
+            <el-button v-if="row.state !== '已结束'" size="small" type="warning" @click="openTransfer(row)">转派医护</el-button>
           </template>
         </el-table-column>
       </el-table>
 
-      <el-dialog v-model="showTrans" title="转派人工咨询工单（IF-67）" width="440px">
+      <el-dialog v-model="showTrans" title="转派人工咨询工单" width="440px">
         <el-form label-width="95px">
           <el-form-item label="接收医护">
             <el-select v-model="transTarget" style="width:100%;">

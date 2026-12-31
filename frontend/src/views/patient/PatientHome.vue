@@ -23,7 +23,7 @@
 
     <div class="h5-card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <strong style="color:#173a5e;">近期随访任务（P-03）</strong>
+        <strong style="color:#173a5e;">近期随访任务</strong>
         <van-button size="mini" type="primary" plain @click="router.push('/patient/followups')">全部 {{ plans.length }} 次</van-button>
       </div>
       <van-empty v-if="duePlans.length === 0" description="暂无待处理随访任务" image-size="56" />
@@ -51,7 +51,7 @@
     </div>
 
     <div class="h5-card">
-      <strong style="color:#173a5e;display:block;margin-bottom:8px;">站内提醒（IF-07）</strong>
+      <strong style="color:#173a5e;display:block;margin-bottom:8px;">站内提醒</strong>
       <van-empty v-if="notices.length === 0" description="暂无最新提醒" image-size="48" />
       <div v-for="n in notices" :key="n.id" style="font-size:12.5px;padding:6px 0;border-bottom:1px solid #f0f4f8;">
         <van-tag plain type="primary" style="margin-right:6px;">{{ n.type }}</van-tag>

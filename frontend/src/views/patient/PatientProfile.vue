@@ -27,7 +27,7 @@
         </div>
 
         <div class="h5-card">
-          <strong style="color:#173a5e;display:block;margin-bottom:8px;">家属应急联系人（课次 18-2）</strong>
+          <strong style="color:#173a5e;display:block;margin-bottom:8px;">家属应急联系人</strong>
           <van-cell-group inset>
             <van-cell title="家属姓名及关系" :value="patient.familyContact || '暂未登记'" />
             <van-cell title="家属应急电话" :value="patient.familyPhone || '暂未登记'" />
@@ -37,9 +37,9 @@
         <div class="h5-card">
           <strong style="color:#173a5e;display:block;margin-bottom:8px;">快捷入口</strong>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <van-button size="small" type="primary" plain @click="router.push('/patient/survey')">满意度问卷 (P-09)</van-button>
-            <van-button size="small" type="success" plain @click="router.push('/patient/report')">康复报告 (P-10)</van-button>
-            <van-button size="small" type="warning" plain @click="router.push('/patient/tickets')">人工咨询 (P-07)</van-button>
+            <van-button size="small" type="primary" plain @click="router.push('/patient/survey')">满意度问卷</van-button>
+            <van-button size="small" type="success" plain @click="router.push('/patient/report')">康复报告</van-button>
+            <van-button size="small" type="warning" plain @click="router.push('/patient/tickets')">人工咨询</van-button>
           </div>
         </div>
       </van-tab>
@@ -115,7 +115,7 @@
               成果：{{ act.summary }}
             </div>
           </div>
-          <van-button size="small" type="primary" plain block @click="router.push('/patient/activities')">浏览全部公益活动 (P-08)</van-button>
+          <van-button size="small" type="primary" plain block @click="router.push('/patient/activities')">浏览全部公益活动</van-button>
         </div>
       </van-tab>
     </van-tabs>

@@ -26,12 +26,12 @@
     <div class="page-card">
       <div class="page-header-row">
         <div class="page-title-block">
-          <h2>今日到期与逾期随访待办 <el-tag size="small">P-11 · IF-21</el-tag></h2>
+          <h2>今日到期与逾期随访待办</h2>
           <p>严格隔离数据范围：同科非负责医护默认不可见他人患者（可切 nurse_chen 验证限时专项授权效果）</p>
         </div>
         <div>
-          <el-button type="primary" size="small" @click="router.push('/nurse/patients')">新建患者档案 (P-12)</el-button>
-          <el-button type="success" size="small" @click="router.push('/nurse/plan-gen')">发码与生成计划 (P-17)</el-button>
+          <el-button type="primary" size="small" @click="router.push('/nurse/patients')">新建患者档案</el-button>
+          <el-button type="success" size="small" @click="router.push('/nurse/plan-gen')">发码与生成计划</el-button>
           <el-button size="small" plain @click="router.push('/nurse/profile')">我的二维码</el-button>
         </div>
       </div>
@@ -53,7 +53,7 @@
         <el-table-column label="操作" width="150">
           <template #default="{ row }">
             <el-button size="small" type="primary" @click="router.push({ path: '/nurse/execute', query: { planId: row.id } })">
-              {{ row.state === '逾期' ? '去补录' : '去执行' }} (P-19)
+              {{ row.state === '逾期' ? '去补录' : '去执行' }}
             </el-button>
           </template>
         </el-table-column>
@@ -63,9 +63,9 @@
     <div class="page-card">
       <div class="page-header-row">
         <div class="page-title-block">
-          <h2>本人待办人工咨询 <el-tag size="small" type="warning">IF-14</el-tag></h2>
+          <h2>本人待办人工咨询</h2>
         </div>
-        <el-button size="small" plain @click="router.push('/nurse/tickets')">进入咨询待办 (P-21)</el-button>
+        <el-button size="small" plain @click="router.push('/nurse/tickets')">进入咨询待办</el-button>
       </div>
       <el-table :data="myTickets" border size="small">
         <el-table-column prop="id" label="工单号" width="80" />

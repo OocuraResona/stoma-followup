@@ -1,10 +1,10 @@
 <template>
   <div>
-    <!-- P-31 量表管理与量表题目管理（课次 11-1 / 11-2） -->
+    <!-- 量表管理与量表题目管理 -->
     <div v-if="tab === 'scale'" class="page-card">
       <div class="page-header-row">
         <div class="page-title-block">
-          <h2>临床随访量表与题目管理 <el-tag size="small">P-31 · 课次 11-1 / 11-2</el-tag></h2>
+          <h2>临床随访量表与题目管理</h2>
           <p>支持新建/启停随访量表模板，点击「题目管理」维护该量表下的完整问题清单（题号、维度、题干、题型/分值）</p>
         </div>
         <el-button type="primary" size="small" @click="openNewScale">新建量表模板</el-button>
@@ -51,7 +51,7 @@
         </template>
       </el-dialog>
 
-      <!-- 量表题目管理抽屉（课次 11-2） -->
+      <!-- 量表题目管理抽屉 -->
       <el-drawer v-model="showItems" :title="`量表题目管理 · ${activeScale?.name || ''}`" size="58%">
         <template v-if="activeScale">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
@@ -99,11 +99,11 @@
       </el-dialog>
     </div>
 
-    <!-- P-32 宣教知识维护与内容推送（课次 12-3） -->
+    <!-- 宣教知识维护与内容推送 -->
     <div v-else class="page-card">
       <div class="page-header-row">
         <div class="page-title-block">
-          <h2>宣教资料维护与内容推送 <el-tag size="small">P-32 · 课次 12-3</el-tag></h2>
+          <h2>宣教资料维护与内容推送</h2>
           <p>支持新建/编辑草稿、审核发布、撤回及定向推送至患者端 H5，实时查看推送与患者阅读状态</p>
         </div>
         <div style="display:flex;gap:8px;">
@@ -134,7 +134,7 @@
         </el-table-column>
       </el-table>
 
-      <el-dialog v-model="showArt" :title="editingArt ? '编辑宣教资料' : '新建宣教资料草稿（IF-60）'" width="520px">
+      <el-dialog v-model="showArt" :title="editingArt ? '编辑宣教资料' : '新建宣教资料草稿'" width="520px">
         <el-form :model="artForm" label-width="85px">
           <el-form-item label="资料标题" required><el-input v-model="artForm.title" /></el-form-item>
           <el-form-item label="分类主题"><el-input v-model="artForm.topic" /></el-form-item>
@@ -422,7 +422,7 @@ async function doPush() {
       staffId: 1, pushedAt: '2026-12-31 09:25', readAt: ''
     })
     store.logAudit('定向推送宣教资料', `${pushArticleRow.value.title} -> 患者#${pushPatientId.value}`)
-    ElMessage.success('已定向推送至患者端 H5（P-05）')
+    ElMessage.success('已定向推送至患者端 H5')
     showPushDlg.value = false
   } catch (e) { ElMessage.error(e.message) }
 }

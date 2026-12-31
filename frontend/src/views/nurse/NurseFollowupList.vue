@@ -2,7 +2,7 @@
   <div class="page-card">
     <div class="page-header-row">
       <div class="page-title-block">
-        <h2>随访任务列表 <el-tag size="small">P-18 · 课次 15-1</el-tag></h2>
+        <h2>随访任务列表</h2>
         <p>支持按“全部、待访、到期、已访、逾期、暂停”筛选本人授权患者的随访任务</p>
       </div>
       <el-radio-group v-model="stateFilter" size="small">
@@ -27,10 +27,10 @@
       <el-table-column label="操作" width="210">
         <template #default="{ row }">
           <el-button size="small" type="primary" link @click="router.push({ path: '/nurse/execute', query: { planId: row.id } })">
-            {{ row.state === '逾期' ? '逾期补录' : row.state === '已访' ? '查看记录' : '执行随访' }}(P-19)
+            {{ row.state === '逾期' ? '逾期补录' : row.state === '已访' ? '查看记录' : '执行随访' }}
           </el-button>
           <el-button size="small" type="success" link @click="router.push({ path: '/nurse/scales', query: { planId: row.id } })">
-            填量表(P-20)
+            填量表
           </el-button>
         </template>
       </el-table-column>

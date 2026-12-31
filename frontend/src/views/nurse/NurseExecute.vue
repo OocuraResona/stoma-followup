@@ -14,18 +14,18 @@
           </el-select>
         </div>
         <el-button-group size="small">
-          <el-button :type="tab === 'execute' ? 'primary' : 'default'" @click="router.push({ path: '/nurse/execute', query: { planId } })">P-19 执行随访</el-button>
-          <el-button :type="tab === 'scales' ? 'primary' : 'default'" @click="router.push({ path: '/nurse/scales', query: { planId } })">P-20 填写多份量表</el-button>
+          <el-button :type="tab === 'execute' ? 'primary' : 'default'" @click="router.push({ path: '/nurse/execute', query: { planId } })">执行随访</el-button>
+          <el-button :type="tab === 'scales' ? 'primary' : 'default'" @click="router.push({ path: '/nurse/scales', query: { planId } })">填写随访量表</el-button>
         </el-button-group>
       </div>
     </div>
 
-    <!-- P-19 执行随访 / 逾期补录 -->
+    <!-- 执行随访 / 逾期补录 -->
     <div v-if="tab === 'execute'" class="page-card">
       <div class="page-header-row">
         <div class="page-title-block">
-          <h2>执行随访与逾期补录 <el-tag size="small">P-19 · 课次 15-4</el-tag></h2>
-          <p>支持电话/微信/面谈记录联系留痕、关联量表后提交结果，并可勾选「随访完成后自动推送满意度问卷」</p>
+          <h2>执行随访与逾期补录</h2>
+          <p>支持电话/微信/面谈记录联系留痕、关联或取消随访量表后提交结果，并可勾选随访完成后自动推送满意度问卷</p>
         </div>
         <el-tag v-if="curPlan" :type="curPlan.state === '逾期' ? 'danger' : curPlan.state === '已访' ? 'success' : 'warning'">
           当前状态：{{ curPlan.state }} ｜ 原计划日：{{ curPlan.planDate }}
@@ -50,9 +50,20 @@
         <template v-else>
           <el-form-item label="已关联量表记录">
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-              <el-tag v-for="sr in planScaleRecords" :key="sr.id" type="success">{{ sr.scaleName }} ({{ sr.version }})</el-tag>
+              <el-tag
+                v-for="sr in planScaleRecords"
+                :key="sr.id"
+                type="success"
+                :closable="curPlan?.state !== '已访'"
+                @close="removeScaleRecord(sr)"
+              >
+                {{ sr.scaleName }} ({{ sr.version }})
+              </el-tag>
               <span v-if="planScaleRecords.length === 0" style="color:#8a9eb2;font-size:12.5px;">尚未填写量表</span>
-              <el-button size="small" type="primary" plain @click="router.push({ path: '/nurse/scales', query: { planId } })">去 P-20 添加量表</el-button>
+              <el-button v-if="curPlan?.state !== '已访'" size="small" type="primary" plain @click="router.push({ path: '/nurse/scales', query: { planId } })">添加量表</el-button>
+            </div>
+            <div v-if="planScaleRecords.length > 0 && curPlan?.state !== '已访'" style="font-size:11.5px;color:#6b8096;margin-top:4px;">
+              提示：随访提交前，点击量表标签右侧「×」可直接取消该份关联量表。
             </div>
           </el-form-item>
           <el-form-item v-if="curPlan?.state === '逾期'" label="逾期补录原因" required>
@@ -74,14 +85,14 @@
           </el-form-item>
         </template>
         <el-form-item>
-          <el-button v-if="!execForm.reached" type="warning" :loading="submitting" @click="saveAttemptOnly">仅保存未接通记录（IF-34）</el-button>
+          <el-button v-if="!execForm.reached" type="warning" :loading="submitting" @click="saveAttemptOnly">保存未接通记录</el-button>
           <el-button v-else type="primary" :loading="submitting" @click="submitResult">
-            {{ curPlan?.state === '逾期' ? '提交逾期补录结果（IF-73）' : '提交随访结果（IF-35）' }}
+            {{ curPlan?.state === '逾期' ? '提交逾期补录结果' : '提交随访结果' }}
           </el-button>
         </el-form-item>
       </el-form>
 
-      <el-divider>本任务联系与结果留痕（t_attempt / t_result）</el-divider>
+      <el-divider>本任务联系与结果留痕</el-divider>
       <el-table :data="planAttempts" border size="small">
         <el-table-column prop="contactAt" label="联系时间" width="145" />
         <el-table-column prop="methodName" label="方式" width="100" />
@@ -99,12 +110,12 @@
       </el-table>
     </div>
 
-    <!-- P-20 填写量表（真实 01–05 临床造口量表，分表分维度独立计分，禁止跨表累加！） -->
+    <!-- 填写量表 -->
     <div v-else class="page-card">
       <div class="page-header-row">
         <div class="page-title-block">
-          <h2>填写随访量表 <el-tag size="small">P-20 · IF-36 / IF-37</el-tag></h2>
-          <p>一次随访可挂接多份独立量表；须填写选表理由；各表分维度独立计分，01/05 定性表不算分且严禁跨表累加</p>
+          <h2>填写随访量表</h2>
+          <p>一次随访可挂接多份独立量表；须填写选表理由；各表分维度独立计分，定性表不算分且严禁跨表累加</p>
         </div>
         <el-select v-model="selectedScaleId" size="small" style="width:320px;">
           <el-option v-for="sc in scales" :key="sc.id" :label="`${sc.code} ${sc.name} (${sc.version})`" :value="sc.id" />
@@ -151,12 +162,12 @@
               </div>
               <div style="font-size:11.5px;color:#6b8096;margin-top:8px;">仅按本表当前版本分维度留存，严禁跨表累加。</div>
             </div>
-            <el-button type="primary" :loading="submitting" style="width:100%;margin-top:14px;" @click="saveScaleRecord">保存本份量表记录（IF-37）</el-button>
+            <el-button type="primary" :loading="submitting" style="width:100%;margin-top:14px;" @click="saveScaleRecord">保存本份量表记录</el-button>
           </div>
         </el-col>
       </el-row>
 
-      <el-divider>本随访任务已保存量表（可填多份）</el-divider>
+      <el-divider>本随访任务已保存量表（提交前可取消移除）</el-divider>
       <el-table :data="planScaleRecords" border size="small">
         <el-table-column prop="scaleName" label="量表名称" />
         <el-table-column prop="version" label="版本" width="80" />
@@ -168,6 +179,12 @@
           </template>
         </el-table-column>
         <el-table-column prop="recordedAt" label="保存时间" width="145" />
+        <el-table-column label="操作" width="90">
+          <template #default="{ row }">
+            <el-button v-if="curPlan?.state !== '已访'" size="small" type="danger" link @click="removeScaleRecord(row)">取消移除</el-button>
+            <span v-else style="color:#99aabb;font-size:12px;">已锁定</span>
+          </template>
+        </el-table-column>
       </el-table>
     </div>
   </div>
@@ -412,7 +429,7 @@ async function submitResult() {
         if (execForm.autoDispatchSurvey && execForm.autoSurveyId) {
           try {
             await backendApi.dispatchSurvey(execForm.autoSurveyId, planId.value)
-            extraMsg = '，并已自动推送满意度问卷至患者 H5（P-09）'
+            extraMsg = '，并已自动推送满意度问卷至患者 H5'
           } catch {}
         }
         ElMessage.success((isMakeup ? '逾期补录已落库' : '随访结果已落库') + extraMsg)
@@ -464,7 +481,7 @@ async function saveScaleRecord() {
         answersJson: JSON.stringify(scaleAns),
       }))
       if (r.synced) {
-        ElMessage.success(`《${sc.name}》记录已落库保存，可继续添加或返回 P-19 提交随访结论`)
+        ElMessage.success(`《${sc.name}》记录已保存，可继续添加或返回执行随访提交结论`)
         await loadPlanDetail()
         return
       }
@@ -481,6 +498,28 @@ async function saveScaleRecord() {
     reason: scaleReason.value.trim(), dimScores: { ...liveDimScores.value }, recordedAt: formatDateTime(new Date().toISOString())
   })
   ElMessage.success(`已保存《${sc.name}》记录`)
+  await loadPlanDetail()
+}
+
+async function removeScaleRecord(sr) {
+  if (curPlan.value?.state === '已访') {
+    ElMessage.warning('该随访任务已提交完成，不可取消量表记录')
+    return
+  }
+  try {
+    const r = await syncIfConnected(() => backendApi.deleteScaleRecord(sr.id))
+    if (r.synced) {
+      ElMessage.success(`已取消关联量表《${sr.scaleName}》`)
+      await loadPlanDetail()
+      return
+    }
+  } catch (e) {
+    ElMessage.error(e.message || '取消量表记录失败')
+    return
+  }
+  store.scaleRecords = store.scaleRecords.filter(x => x.id !== sr.id)
+  store.persist()
+  ElMessage.success(`已取消关联量表《${sr.scaleName}》`)
   await loadPlanDetail()
 }
 </script>

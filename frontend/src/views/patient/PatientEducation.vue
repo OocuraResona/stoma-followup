@@ -1,7 +1,7 @@
 <template>
   <div>
     <div class="h5-card">
-      <strong style="color:#173a5e;">造口术后宣教知识（P-05 · 课次 17-1）</strong>
+      <strong style="color:#173a5e;">造口术后宣教知识</strong>
       <div style="font-size:12px;color:#5b7085;margin-top:4px;">支持查看科室已发布宣教列表与全文详情、自动回执首次阅读时间，并可一键收藏至个人中心。</div>
       <div style="margin-top:8px;display:flex;gap:6px;">
         <van-button size="mini" :type="tab === 'all' ? 'primary' : 'default'" @click="tab = 'all'">全部宣教 ({{ articles.length }})</van-button>

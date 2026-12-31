@@ -1,13 +1,9 @@
 <template>
   <div>
     <div class="h5-card" style="background:#eef7f6;border-color:#b8dcd9;">
-      <div style="font-weight:700;color:#0a5753;font-size:13px;">AI 智能随访助手（P-06 · DeepSeek + 知识库）</div>
+      <div style="font-weight:700;color:#0a5753;font-size:13px;">AI 智能随访助手</div>
       <div style="font-size:11.5px;color:#3c5366;margin-top:4px;">
-        仅依据科室已审核资料作答；输入“<b>大出血 / 晕厥 / 剧烈腹痛</b>”可测试急症硬拦截。
-      </div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
-        <van-button size="mini" plain type="primary" @click="quickAsk('术后饮食要注意什么？')">问：术后饮食</van-button>
-        <van-button size="mini" plain type="danger" @click="quickAsk('我刚才造口大出血且剧烈腹痛怎么办？')">测：急症词拦截</van-button>
+        基于科室已审核宣教知识库为您提供居家造口护理参考，不构成医疗诊断；若遇紧急不适请立即就医或联系主管医护。
       </div>
     </div>
 
@@ -22,7 +18,7 @@
         <div style="font-weight:700;margin-bottom:4px;">⚠️ 急症规则已触发（未调用大模型）</div>
         <div style="font-size:12.5px;line-height:1.55;">{{ q.answer }}</div>
         <van-button type="danger" size="small" block style="margin-top:8px;" @click="goTicket(q.question)">
-          立即申请人工医护服务（转 P-07）
+          立即申请人工医护服务
         </van-button>
       </div>
 
@@ -37,7 +33,7 @@
     <div class="h5-card">
       <van-field v-model="inputText" rows="2" autosize type="textarea" placeholder="请输入居家护理、饮食或造口问题..." />
       <div style="display:flex;gap:8px;margin-top:8px;">
-        <van-button type="primary" block size="small" @click="sendQuestion">发送提问（IF-11）</van-button>
+        <van-button type="primary" block size="small" @click="sendQuestion">发送提问</van-button>
         <van-button type="warning" plain size="small" style="flex-shrink:0;white-space:nowrap;padding:0 12px;" @click="router.push('/patient/tickets')">转人工</van-button>
       </div>
       <div style="font-size:11px;color:#8a9eb2;margin-top:8px;text-align:center;">
@@ -117,11 +113,6 @@ async function sendQuestion() {
     showToast(e.message || '后端暂不可达，已切至本地问答')
   }
   store.askAi(txt)
-}
-
-function quickAsk(txt) {
-  inputText.value = txt
-  sendQuestion()
 }
 
 function goTicket(prefill) {

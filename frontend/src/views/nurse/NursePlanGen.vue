@@ -2,7 +2,7 @@
   <div class="page-card">
     <div class="page-header-row">
       <div class="page-title-block">
-        <h2>签发绑定码与生成五次随访计划 <el-tag size="small">P-17 · IF-31 / IF-32 / IF-77</el-tag></h2>
+        <h2>签发绑定码与生成五次随访计划</h2>
         <p>未绑定患者先签发 24 小时一次性绑定码；绑定并登记手术后，按出院日一键生成 D0/+7/+30/+90/+180 五次计划</p>
       </div>
       <el-select v-model="patientId" size="small" style="width:230px;" @change="loadPatientContext">
@@ -14,7 +14,7 @@
       <el-col :xs="24" :lg="12" style="margin-bottom:10px;">
         <div style="background:#f4f8fc;border:1px solid #d5e2ee;border-radius:8px;padding:14px;">
           <div style="display:flex;justify-content:space-between;align-items:center;">
-            <strong style="color:#173a5e;">步骤 1：24 小时一次性绑定码（IF-31）</strong>
+            <strong style="color:#173a5e;">步骤 1：24 小时一次性绑定码</strong>
             <el-tag :type="primaryNurseName !== '未绑定' ? 'success' : 'warning'">
               {{ primaryNurseName !== '未绑定' ? `已绑定：${primaryNurseName}` : '待患者扫码绑定' }}
             </el-tag>
@@ -27,16 +27,16 @@
           </div>
           <div style="display:flex;gap:8px;">
             <el-button type="primary" size="small" @click="doIssueCode">签发新 24h 绑定码</el-button>
-            <el-button v-if="latestCode" size="small" plain type="success" @click="router.push('/scan-bind')">去 P-02 模拟患者扫码</el-button>
+            <el-button v-if="latestCode" size="small" plain type="success" @click="router.push({ path: '/scan-bind', query: { code: latestCode.code } })">打开扫码注册页</el-button>
           </div>
         </div>
       </el-col>
 
       <el-col :xs="24" :lg="12">
         <div style="background:#eef7f6;border:1px solid #b8dcd9;border-radius:8px;padding:14px;">
-          <strong style="color:#0a5753;display:block;margin-bottom:8px;">步骤 2：依出院日生成五次随访计划（IF-32）</strong>
+          <strong style="color:#0a5753;display:block;margin-bottom:8px;">步骤 2：依出院日生成五次随访计划</strong>
           <div v-if="patientSurgeries.length === 0" style="font-size:13px;color:#b9770e;">
-            该患者尚未登记手术记录，请先前往 <el-button link type="primary" @click="router.push({ path: '/nurse/surgery', query: { patientId } })">P-15 手术登记</el-button>
+            该患者尚未登记手术记录，请先前往 <el-button link type="primary" @click="router.push({ path: '/nurse/surgery', query: { patientId } })">手术登记</el-button>
           </div>
           <div v-else>
             <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;">
@@ -45,7 +45,7 @@
               </el-select>
               <el-button type="success" size="small" @click="doGenerate">一键生成五次计划</el-button>
             </div>
-            <div style="font-size:12px;color:#3c5366;">幂等防重：同一手术重复点击不会生成重复计划；更正出院日请前往 P-15。</div>
+            <div style="font-size:12px;color:#3c5366;">幂等防重：同一手术重复点击不会生成重复计划；如需更正出院日，请前往「手术登记」。</div>
           </div>
         </div>
       </el-col>
@@ -65,7 +65,7 @@
       <el-table-column prop="adjustReason" label="排期调整说明" />
       <el-table-column label="操作" width="120">
         <template #default="{ row }">
-          <el-button size="small" type="primary" link @click="router.push({ path: '/nurse/execute', query: { planId: row.id } })">去执行(P-19)</el-button>
+          <el-button size="small" type="primary" link @click="router.push({ path: '/nurse/execute', query: { planId: row.id } })">去执行</el-button>
         </template>
       </el-table-column>
     </el-table>
