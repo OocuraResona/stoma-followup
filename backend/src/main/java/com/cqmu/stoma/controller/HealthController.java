@@ -9,10 +9,19 @@ import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+/**
+ * 【健康检查控制器】
+ * 前端登录页（LoginView.vue）启动时会调用 GET /api/v1/health：
+ * 只要这里正常返回 status="UP"，登录页右上角就会亮起绿色「Spring Boot 后端在线」标签。
+ */
 @RestController
 @RequestMapping("/api/v1")
 public class HealthController {
 
+    /**
+     * 健康检查接口（公开接口，不需要登录）
+     * 完整地址：GET /api/v1/health
+     */
     @GetMapping("/health")
     public ApiResult<Map<String, Object>> health() {
         Map<String, Object> data = new LinkedHashMap<>();

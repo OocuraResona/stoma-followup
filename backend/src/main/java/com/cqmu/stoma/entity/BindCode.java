@@ -5,16 +5,29 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import java.time.LocalDateTime;
 
+/**
+ * 【数据库实体类】绑定码（对应 MySQL 表：t_bind_code）
+ * 作用：把数据库里的 t_bind_code 表映射成 Java 对象，字段与表列名一一对应（下划线自动转驼峰）。
+ * 说明：保存一次性码摘要和失效时间。所有外键均建索引。
+ */
 @TableName("t_bind_code")
 public class BindCode {
     @TableId(type = IdType.AUTO)
+    /** 主键（列：id BIGINT [PK]） */
     private Long id;
+    /** 患者档案编号（列：patient_id BIGINT [FK→t_patient]） */
     private Long patientId;
+    /** 医护编号（列：staff_id BIGINT [FK→t_staff]） */
     private Long staffId;
+    /** 码摘要（列：digest VARCHAR(64) [UQ]） */
     private String digest;
+    /** 签发后24小时（列：expires_at DATETIME [IDX]） */
     private LocalDateTime expiresAt;
+    /** 0有效1已用2作废3过期（列：state TINYINT [IDX]） */
     private Integer state;
+    /** 创建时间（列：created_at DATETIME） */
     private LocalDateTime createdAt;
+    /** 更新时自动刷新（列：updated_at DATETIME） */
     private LocalDateTime updatedAt;
 
     public Long getId() { return id; }

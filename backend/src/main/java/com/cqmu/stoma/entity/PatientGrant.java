@@ -5,17 +5,31 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import java.time.LocalDateTime;
 
+/**
+ * 【数据库实体类】专项授权（对应 MySQL 表：t_patient_grant）
+ * 作用：把数据库里的 t_patient_grant 表映射成 Java 对象，字段与表列名一一对应（下划线自动转驼峰）。
+ * 说明：科室负责人因工作需要向同科非负责医护授予限时访问权，到期自动失效或可提前撤回，呼应 NFR-SEC-01。所有外键均建索引。
+ */
 @TableName("t_patient_grant")
 public class PatientGrant {
     @TableId(type = IdType.AUTO)
+    /** 主键（列：id BIGINT [PK]） */
     private Long id;
+    /** 患者档案编号（列：patient_id BIGINT [FK→t_patient]） */
     private Long patientId;
+    /** 获授权医护编号（列：staff_id BIGINT [FK→t_staff]） */
     private Long staffId;
+    /** 授权负责人账号编号（列：grantor_id BIGINT [FK→t_user]） */
     private Long grantorId;
+    /** 授权失效时间（列：expires_at DATETIME [IDX]） */
     private LocalDateTime expiresAt;
+    /** 专项授权原因（列：reason VARCHAR(240)） */
     private String reason;
+    /** 0撤回1有效（列：status TINYINT [IDX]） */
     private Integer status;
+    /** 创建时间（列：created_at DATETIME） */
     private LocalDateTime createdAt;
+    /** 更新时自动刷新（列：updated_at DATETIME） */
     private LocalDateTime updatedAt;
 
     public Long getId() { return id; }

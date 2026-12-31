@@ -6,23 +6,43 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+/**
+ * 【数据库实体类】患者档案（对应 MySQL 表：t_patient）
+ * 作用：把数据库里的 t_patient 表映射成 Java 对象，字段与表列名一一对应（下划线自动转驼峰）。
+ * 说明：记录档案号及登录账号归属。所有外键均建索引。
+ */
 @TableName("t_patient")
 public class Patient {
     @TableId(type = IdType.AUTO)
+    /** 主键（列：id BIGINT [PK]） */
     private Long id;
+    /** 科室编号（列：department_id BIGINT [FK→t_department]） */
     private Long departmentId;
+    /** 账号编号（列：user_id BIGINT [FK→t_user / UQ]） */
     private Long userId;
+    /** 档案号（列：file_no VARCHAR(32) [UQ]） */
     private String fileNo;
+    /** 建档医护编号（列：creator_staff_id BIGINT [FK→t_staff]） */
     private Long creatorStaffId;
+    /** 住院号（列：hospital_no VARCHAR(40)） */
     private String hospitalNo;
+    /** 姓名（列：name VARCHAR(40)） */
     private String name;
+    /** 电话密文（列：phone VARCHAR(128)） */
     private String phone;
+    /** 紧急联系人及关系（列：family_contact VARCHAR(80)） */
     private String familyContact;
+    /** 家属联系电话密文，AES-GCM 加密存储（列：family_phone VARCHAR(128)） */
     private String familyPhone;
+    /** 出生日期（列：birth DATE） */
     private LocalDate birth;
+    /** 0未知1男2女（列：gender TINYINT） */
     private Integer gender;
+    /** 0停用1启用（列：status TINYINT） */
     private Integer status;
+    /** 创建时间（列：created_at DATETIME） */
     private LocalDateTime createdAt;
+    /** 更新时自动刷新（列：updated_at DATETIME） */
     private LocalDateTime updatedAt;
 
     public Long getId() { return id; }
