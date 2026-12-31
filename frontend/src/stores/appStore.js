@@ -366,7 +366,10 @@ export const useAppStore = defineStore('app', {
         return { ok: false, msg: '绑定码已失效，请联系医护人员重新获取' }
       }
       const p = this.getPatientById(bc.patientId)
-      if (p.name !== name.trim() || p.phone !== phone.trim()) {
+      const phoneOk = p.phone === phone.trim()
+        || (p.phoneMasked && p.phoneMasked === maskPhone(phone.trim()))
+        || (p.phone && p.phone.includes('*') && p.phone === maskPhone(phone.trim()))
+      if (p.name !== name.trim() || !phoneOk) {
         return { ok: false, msg: '姓名或手机号与建档信息不符，请核对后重试' }
       }
       if (!password || password.length < 6) return { ok: false, msg: '请设置至少 6 位登录密码' }

@@ -139,7 +139,15 @@ onMounted(async () => {
   try {
     const r = await syncIfConnected(() => backendApi.listPatients())
     if (r.synced && Array.isArray(r.data)) {
-      store.patients = r.data.map(p => ({ ...p, phone: p.phoneMasked, familyPhone: p.familyPhoneMasked }))
+      const oldMap = new Map(store.patients.map(p => [p.id, p]))
+      store.patients = r.data.map(p => {
+        const prev = oldMap.get(p.id)
+        return {
+          ...p,
+          phone: prev?.phone && !prev.phone.includes('*') ? prev.phone : p.phoneMasked,
+          familyPhone: prev?.familyPhone && !prev.familyPhone.includes('*') ? prev.familyPhone : p.familyPhoneMasked,
+        }
+      })
     }
   } catch {}
 })

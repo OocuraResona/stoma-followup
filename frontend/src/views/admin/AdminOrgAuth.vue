@@ -131,8 +131,13 @@
         </el-table-column>
         <el-table-column label="操作" width="210">
           <template #default="{ row }">
-            <el-button size="small" link type="warning" @click="toggleUser(row)">{{ row.status === 1 ? '停用' : '启用' }}</el-button>
-            <el-button size="small" link type="primary" @click="resetPwd(row)">重置密码(IF-50)</el-button>
+            <template v-if="row.username === store.session.username">
+              <el-tag size="small" type="info">当前登录账号</el-tag>
+            </template>
+            <template v-else>
+              <el-button size="small" link type="warning" @click="toggleUser(row)">{{ row.status === 1 ? '停用' : '启用' }}</el-button>
+              <el-button size="small" link type="primary" @click="resetPwd(row)">重置密码(IF-50)</el-button>
+            </template>
           </template>
         </el-table-column>
       </el-table>

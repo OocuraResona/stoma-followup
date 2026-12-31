@@ -262,6 +262,20 @@ onMounted(async () => {
     if (r1.synced && Array.isArray(r1.data)) remotePlans.value = r1.data
     const r2 = await syncIfConnected(() => backendApi.listAdminFollowupRecords())
     if (r2.synced && Array.isArray(r2.data)) remoteRecords.value = r2.data
+    const r3 = await syncIfConnected(() => backendApi.listNotices())
+    if (r3.synced && Array.isArray(r3.data) && r3.data.length > 0) {
+      store.notices = r3.data.map(n => ({
+        id: n.id,
+        userId: n.userId,
+        type: n.eventRef?.startsWith('TICKET') ? '咨询 24h 未受理超时' : (n.eventRef?.startsWith('PLAN') ? '随访到期提醒' : '宣教推送提醒'),
+        receiver: store.users.find(u => u.id === n.userId)?.displayName || ('用户#' + n.userId),
+        content: n.body,
+        status: n.state === 1 ? '已送达' : (n.state === 2 ? '投递失败' : '待发送'),
+        failReason: n.errorText || '',
+        retries: n.retries || 0,
+        createdAt: n.createdAt,
+      }))
+    }
   } catch {}
 })
 

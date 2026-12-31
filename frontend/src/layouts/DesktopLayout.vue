@@ -67,6 +67,7 @@ import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useAppStore } from '../stores/appStore'
+import { backendApi, setSavedToken } from '../api/client'
 
 const route = useRoute()
 const router = useRouter()
@@ -149,10 +150,19 @@ const adminMenus = [
 
 const menuGroups = computed(() => (store.session.roleCode === 'admin' ? adminMenus : nurseMenus))
 
-function quickSwitch(cmd) {
+async function quickSwitch(cmd) {
   if (cmd === 'scan') {
     router.push('/scan-bind')
     return
+  }
+  const isLocal = ['localhost', '127.0.0.1'].includes(window.location.hostname)
+  if (isLocal || import.meta.env.VITE_API_BASE) {
+    try {
+      const remote = await backendApi.login(cmd, '123456')
+      setSavedToken(remote.token)
+    } catch {
+      setSavedToken('')
+    }
   }
   const res = store.login(cmd, '123456')
   if (res.ok) {
@@ -170,7 +180,9 @@ function handleReset() {
   ElMessage.success('演示数据已恢复至初始状态')
 }
 
-function handleLogout() {
+async function handleLogout() {
+  try { await backendApi.logout() } catch {}
+  setSavedToken('')
   store.logout()
   router.push('/login')
 }

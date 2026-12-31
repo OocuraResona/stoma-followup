@@ -744,8 +744,8 @@ INSERT INTO `t_scale` (`id`, `department_id`, `code`, `version`, `name`, `items`
 (5, 1, '05', 1, '05 人工造口患者原发病监测随访量表', '[{"qid":"M1","dim":"复查依从","text":"按专科计划完成血检与影像复查","type":"bool"},{"qid":"M2","dim":"预警症状","text":"是否存在消瘦、持续腹痛或异常出血","type":"bool"}]', '{"scorable":false,"note":"定性预警表不算分"}', 1);
 
 INSERT INTO `t_article` (`id`, `department_id`, `topic`, `title`, `body`, `state`, `deleted`) VALUES
-(1, 1, '造口护理', '肠造口底盘规范裁剪与防渗漏指南', '1. 温水轻柔清洁造口周围皮肤并完全擦干；2. 底盘剪口比造口边缘大 1-2mm；3. 粘贴后手掌轻压 3-5 分钟增强粘性。', 2, 0),
-(2, 1, '饮食指导', '造口术后居家饮食调理与防堵塞要点', '1. 细嚼慢咽、少食多餐、充足饮水；2. 术后早期减少芹菜、菇类、坚果等高纤维易堵塞食物；3. 腹胀排便减少及时联系医护。', 2, 0);
+(1, 1, '造口护理', '肠造口底盘规范裁剪与防渗漏指南', '1. 温水轻柔清洁造口周围皮肤并完全擦干；2. 底盘剪口比造口边缘大 1-2mm；3. 粘贴后手掌轻压 3-5 分钟增强粘性。', 1, 0),
+(2, 1, '饮食指导', '造口术后居家饮食调理与防堵塞要点', '1. 细嚼慢咽、少食多餐、充足饮水；2. 术后早期减少芹菜、菇类、坚果等高纤维易堵塞食物；3. 腹胀排便减少及时联系医护。', 1, 0);
 
 INSERT INTO `t_knowledge` (`id`, `department_id`, `reviewer_id`, `version`, `review`, `status`) VALUES
 (1, 1, 1, 1, '科室负责人审核通过，医务科已复核急症拦截与应答边界', 1);
@@ -758,11 +758,58 @@ INSERT INTO `t_prompt` (`id`, `department_id`, `version`, `body`, `status`) VALU
 (1, 1, 1, '你是重医附一院肠外科造口术后随访助手。仅依据已审核知识库作答，严禁医疗诊断与开药；命中急症词（大出血、晕厥、剧烈腹痛、造口发黑等）立即输出急诊警示并引导人工咨询。', 1);
 
 INSERT INTO `t_activity` (`id`, `department_id`, `title`, `location`, `starts_at`, `signup_deadline`, `capacity`, `actual_at`, `summary`, `status`) VALUES
-(1, 1, '重医附一院肠外科造口康复科普沙龙（第12期）', '重医附一院5号楼3层宣教室', '2027-01-10 09:30:00', '2027-01-08 18:00:00', 30, NULL, NULL, 1);
+(1, 1, '重医附一院肠外科造口康复科普沙龙（第12期）', '重医附一院5号楼3层宣教室', '2027-01-10 09:30:00', '2027-01-08 18:00:00', 30, NULL, NULL, 1),
+(2, 1, '造口居家皮肤护理实操工作坊', '肠外科造口门诊示教室', '2027-01-14 14:30:00', '2027-01-12 18:00:00', 15, NULL, NULL, 1);
+
+INSERT INTO `t_registration` (`id`, `activity_id`, `patient_id`, `attended`, `status`) VALUES
+(1, 1, 3, 0, 1);
 
 INSERT INTO `t_survey` (`id`, `department_id`, `title`, `version`, `items`, `status`) VALUES
 (1, 1, '肠外科造口术后随访服务满意度问卷', 1, '[{"qid":"Q1","type":"single","required":true,"text":"您对主管医护随访沟通态度的满意度？","options":["非常满意","满意","一般","不满意"]},{"qid":"Q2","type":"text","required":false,"text":"对随访服务的改进建议？"}]', 1);
 
+INSERT INTO `t_invitation` (`id`, `survey_id`, `followup_plan_id`, `staff_id`, `sent_at`) VALUES
+(1, 1, 2, 2, '2026-12-27 16:00:00');
+
+INSERT INTO `t_assessment` (`id`, `patient_id`, `staff_id`, `items`, `opinion`, `assessed_at`, `version`, `revision_reason`) VALUES
+(1, 1, 2, '{"local":"造口血运红润、周围皮肤完好","selfCare":"已独立完成1次造口袋更换"}', '具备出院居家随访条件，重点关注出院第1周底盘贴合度', '2026-11-18 14:30:00', 1, NULL);
+
+INSERT INTO `t_teaching` (`id`, `patient_id`, `staff_id`, `taught_on`, `topic`, `mastery`) VALUES
+(1, 1, 2, '2026-11-18', '造口袋规范更换、底盘裁剪与居家饮食指导', '基本掌握（能独立复述并完成更换）');
+
+INSERT INTO `t_attempt` (`id`, `followup_plan_id`, `staff_id`, `method_id`, `contacted_at`, `reached`, `retry_at`) VALUES
+(1, 1, 2, 1, '2026-11-19 10:00:00', 1, NULL),
+(2, 2, 2, 2, '2026-11-26 15:20:00', 1, NULL);
+
+INSERT INTO `t_result` (`id`, `attempt_id`, `process`, `outcome`, `late_reason`) VALUES
+(1, 1, '出院前面谈复核造口袋更换流程与皮肤护理要点', '造口状态良好，掌握出院自护要求', NULL),
+(2, 2, '电话随访排便规律与底盘贴合情况，指导饮食饮水', '底盘贴合改善，无渗漏皮炎，按计划继续第1个月随访', NULL);
+
+INSERT INTO `t_scale_record` (`id`, `attempt_id`, `scale_id`, `reason`, `answers`, `scores`) VALUES
+(1, 1, 4, '出院当天评估健康教育掌握程度', '{"E1":3,"E2":4}', '{"知识掌握":3,"复诊依从":4}'),
+(2, 2, 2, '术后第1周评估居家造口自护能力', '{"A1":3,"A2":3,"B1":4}', '{"操作技能":6,"皮肤识别":4}');
+
+INSERT INTO `t_push` (`id`, `article_id`, `staff_id`, `patient_id`, `read_at`) VALUES
+(1, 1, 2, 1, '2026-11-20 08:40:00'),
+(2, 2, 2, 1, NULL);
+
+INSERT INTO `t_bind_code` (`id`, `patient_id`, `staff_id`, `digest`, `expires_at`, `state`) VALUES
+(1, 2, 2, '016042363744702c0d86acc7d7e87d35e60e2a2e8f1150518c3305909d804bab', '2027-01-15 23:59:59', 0);
+
+INSERT INTO `t_change` (`id`, `binding_id`, `target_staff_id`, `reviewer_id`, `kind`, `reason`, `state`, `opinion`) VALUES
+(1, 1, 3, NULL, 0, '王琳护师近期外出进修，需临时交接给陈静造口治疗师', 0, NULL);
+
+INSERT INTO `t_ticket` (`id`, `patient_id`, `staff_id`, `question_id`, `content`, `state`, `accepted_at`, `reply`, `replied_at`, `closed_at`, `transfer_log`) VALUES
+(1, 1, 2, NULL, '最近两天造口右侧底盘边缘有点发红发痒，换了一次底盘还是微微发红，需要抹护肤粉吗？', 0, NULL, NULL, NULL, NULL, '[]');
+
+INSERT INTO `t_notice` (`id`, `user_id`, `event_ref`, `body`, `state`, `retries`, `error_text`) VALUES
+(1, 1, 'TICKET_24H_TIMEOUT:1', '患者李明工单 #1 超过 24 小时未受理，请协调转派', 2, 1, '站内通道超时'),
+(2, 2, 'PLAN_DUE:4', '患者李明（P20260001）出院第 3 个月随访任务待执行', 2, 0, '临时网络抖动'),
+(3, 4, 'EDU_PUSH:2', '主管护师王琳向您推送了《造口术后居家饮食调理与防堵塞要点》', 1, 0, NULL);
+
 INSERT INTO `t_patient_grant` (`id`, `patient_id`, `staff_id`, `grantor_id`, `expires_at`, `reason`, `status`) VALUES
 (1, 1, 3, 1, '2027-01-10 18:00:00', '造口周围皮肤渗漏多学科会诊临时授权', 1);
+
+INSERT INTO `t_audit` (`id`, `user_id`, `event`, `object_ref`, `request_no`, `detail`) VALUES
+(1, 1, 'PATIENT_GRANT_CREATE', 't_patient_grant:1', 'RINIT000001', '{"summary":"患者 P20260001 -> 陈静（会诊临时授权）"}'),
+(2, 2, 'FOLLOWUP_RESULT_SUBMIT', 't_result:2', 'RINIT000002', '{"summary":"提交李明术后第1周随访结果与02量表记录"}');
 
