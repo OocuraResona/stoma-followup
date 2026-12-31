@@ -160,6 +160,25 @@ async function quickSwitch(cmd) {
     try {
       const remote = await backendApi.login(cmd, '123456')
       setSavedToken(remote.token)
+      const pf = remote.profile || {}
+      const roleCode = pf.scope === 2 ? 'admin' : (pf.scope === 1 ? 'nurse' : 'patient')
+      store.session = {
+        loggedIn: true,
+        userId: pf.userId,
+        username: pf.username || cmd,
+        roleCode,
+        roleName: pf.roleName || '',
+        displayName: pf.displayName || cmd,
+        staffId: pf.staffId || null,
+        patientId: pf.patientId || null,
+        largeFont: store.session.largeFont || false,
+      }
+      store.persist()
+      ElMessage.success(`已切换至：${store.session.displayName}`)
+      if (roleCode === 'admin') router.push('/admin/monitor')
+      else if (roleCode === 'nurse') router.push('/nurse/workbench')
+      else router.push('/patient/home')
+      return
     } catch {
       setSavedToken('')
     }

@@ -97,6 +97,23 @@ async function onLogin() {
     try {
       const remote = await backendApi.login(username, form.password)
       setSavedToken(remote.token)
+      const pf = remote.profile || {}
+      const roleCode = pf.scope === 2 ? 'admin' : (pf.scope === 1 ? 'nurse' : 'patient')
+      store.session = {
+        loggedIn: true,
+        userId: pf.userId,
+        username: pf.username || username,
+        roleCode,
+        roleName: pf.roleName || '',
+        displayName: pf.displayName || username,
+        staffId: pf.staffId || null,
+        patientId: pf.patientId || null,
+        largeFont: store.session.largeFont || false,
+      }
+      store.persist()
+      ElMessage.success(`欢迎回来，${store.session.displayName}`)
+      goRoleHome(roleCode)
+      return
     } catch (e) {
       ElMessage.error(e.message || '后端登录校验失败')
       return
