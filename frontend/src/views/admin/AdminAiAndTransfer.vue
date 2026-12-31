@@ -373,6 +373,8 @@ async function loadTab(tabName) {
           const formattedLogs = Array.isArray(parsedLogs)
             ? parsedLogs.map(x => typeof x === 'string' ? x : `${store.getStaffName(x.fromStaffId)}→${store.getStaffName(x.toStaffId)}（${x.reason || ''}）`)
             : []
+          const createdTs = t.createdAt ? new Date(t.createdAt).getTime() : 0
+          const isOver24h = t.state === 0 && createdTs > 0 && (Date.now() - createdTs) > 24 * 3600 * 1000
           return {
             id: t.id,
             patientId: t.patientId,
@@ -383,7 +385,7 @@ async function loadTab(tabName) {
             reply: t.reply || '',
             transferLog: formattedLogs,
             createdAt: String(t.createdAt || '').replace('T', ' ').slice(0, 16),
-            timeoutAlert: t.state === 0,
+            timeoutAlert: isOver24h,
             isEmergency: String(t.content || '').startsWith('【急症高危'),
           }
         }).sort((a, b) => Number(b.isEmergency) - Number(a.isEmergency))

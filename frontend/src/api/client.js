@@ -1,15 +1,26 @@
 /**
  * 后端真实 REST API 适配层（Spring Boot 3.3 /api/v1）
- * - 本地启动 backend 后，前端通过 Vite /api 代理或 VITE_API_BASE 直连真实后端并落库 MySQL
- * - GitHub Pages 静态预览环境下自动回退本地响应式 Mock 数据层，保证零报错演示
+ * - 每个浏览器标签页/窗口的 JWT 令牌严格隔离存储在 sessionStorage，互不覆盖
+ * - 任意业务接口返回 HTTP 401 时，自动清理当前窗口失效令牌并回调跳回登录页
  */
 
 const TOKEN_KEY = 'stoma_jwt_token_v1'
 const API_BASE = (import.meta.env.VITE_API_BASE || '').replace(/\/$/, '')
 
+let unauthorizedHandler = null
+
+export function setUnauthorizedHandler(fn) {
+  unauthorizedHandler = fn
+}
+
+export function isLocalBackendEnv() {
+  return ['localhost', '127.0.0.1'].includes(window.location.hostname) || Boolean(import.meta.env.VITE_API_BASE)
+}
+
 export function getSavedToken() {
   try {
-    return sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY) || ''
+    // 只读当前窗口独立的 sessionStorage，绝不回读跨窗口共享的 localStorage
+    return sessionStorage.getItem(TOKEN_KEY) || ''
   } catch {
     return ''
   }
@@ -22,7 +33,6 @@ export function setSavedToken(token) {
     } else {
       sessionStorage.removeItem(TOKEN_KEY)
     }
-    // 清理旧的全局 localStorage 令牌，彻底避免多标签页/多窗口互相覆盖角色权限
     localStorage.removeItem(TOKEN_KEY)
   } catch {}
 }
@@ -51,19 +61,38 @@ export async function apiRequest(path, { method = 'GET', body, token } = {}) {
   if (authToken) {
     headers.Authorization = `Bearer ${authToken}`
   }
-  const resp = await fetch(`${API_BASE}${path}`, {
-    method,
-    headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  })
+
+  let resp
+  try {
+    resp = await fetch(`${API_BASE}${path}`, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    })
+  } catch (netErr) {
+    const err = new Error('后端服务未连接')
+    err.isNetworkError = true
+    throw err
+  }
+
   const json = await resp.json().catch(() => ({ code: resp.status, message: resp.statusText }))
   if (!resp.ok || json.code !== 0) {
-    throw new Error(json.message || `请求失败 (${resp.status})`)
+    // 非登录接口遇到 401：说明令牌过期或数据库会话已重置，立刻清理当前窗口会话并回到登录页
+    if (resp.status === 401 && !path.startsWith('/api/v1/auth/login') && !path.startsWith('/api/v1/auth/logout')) {
+      setSavedToken('')
+      if (typeof unauthorizedHandler === 'function') {
+        unauthorizedHandler(json.message || '登录会话已失效，请重新登录')
+      }
+    }
+    const err = new Error(json.message || `请求失败 (${resp.status})`)
+    err.status = resp.status
+    err.code = json.code
+    throw err
   }
   return json.data
 }
 
-/** 仅在有真实 JWT 令牌时调用后端，失败静默回退或抛出由业务决定 */
+/** 仅在当前窗口拥有真实 JWT 令牌时调用后端 */
 export async function syncIfConnected(fn) {
   if (!hasBackendAuth()) return { synced: false, data: null }
   const data = await fn()
@@ -147,6 +176,7 @@ export const backendApi = {
   testAiConnection: () => apiRequest('/api/v1/ai/test-connection', { method: 'POST' }),
   debugAiRag: (question, promptOverride = '') =>
     apiRequest('/api/v1/ai/debug', { method: 'POST', body: { question, promptOverride } }),
+  listAiQuestions: () => apiRequest('/api/v1/ai/questions'),
   askAi: (question, threadNo = '') =>
     apiRequest('/api/v1/ai/questions', { method: 'POST', body: { question, threadNo } }),
 
@@ -159,6 +189,7 @@ export const backendApi = {
   activatePrompt: (id) => apiRequest(`/api/v1/prompts/${id}/activate`, { method: 'PUT' }),
 
   listTickets: () => apiRequest('/api/v1/tickets'),
+  createTicket: (payload) => apiRequest('/api/v1/tickets', { method: 'POST', body: payload }),
   acceptTicket: (id) => apiRequest(`/api/v1/tickets/${id}/accept`, { method: 'PUT' }),
   replyTicket: (id, reply) => apiRequest(`/api/v1/tickets/${id}/reply`, { method: 'PUT', body: { reply } }),
   closeTicket: (id) => apiRequest(`/api/v1/tickets/${id}/close`, { method: 'PUT' }),

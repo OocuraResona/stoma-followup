@@ -49,28 +49,29 @@
 
 <script setup>
 import { useRoute, useRouter } from 'vue-router'
-import { showToast } from 'vant'
+import { showToast, showFailToast } from 'vant'
 import { useAppStore } from '../stores/appStore'
+import { performUnifiedLogin, performUnifiedLogout, homeRouteForRole } from '../api/authHelper'
 
 const route = useRoute()
 const router = useRouter()
 const store = useAppStore()
 
 function toggleFont() {
-  store.session.largeFont = !store.session.largeFont
-  store.persist()
+  store.setWindowSession({ largeFont: !store.session.largeFont })
   showToast(store.session.largeFont ? '已开启 150% 适老化大字号' : '已恢复标准字号')
 }
 
-function switchTo(user) {
-  const res = store.login(user, '123456')
+async function switchTo(user) {
+  const res = await performUnifiedLogin(store, user, '123456')
   if (res.ok) {
-    router.push(res.roleCode === 'admin' ? '/admin/monitor' : '/nurse/workbench')
+    router.push(homeRouteForRole(res.roleCode))
+  } else {
+    showFailToast(res.msg || '切换失败')
   }
 }
 
-function handleLogout() {
-  store.logout()
-  router.push('/login')
+async function handleLogout() {
+  await performUnifiedLogout(store, router)
 }
 </script>

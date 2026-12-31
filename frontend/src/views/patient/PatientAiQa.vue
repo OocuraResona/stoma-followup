@@ -48,7 +48,7 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { showToast, showSuccessToast } from 'vant'
 import { useAppStore } from '../../stores/appStore'
@@ -58,6 +58,31 @@ const router = useRouter()
 const store = useAppStore()
 const inputText = ref('')
 const myQuestions = computed(() => store.questions.filter(q => q.patientId === store.session.patientId))
+
+onMounted(async () => {
+  try {
+    const r = await syncIfConnected(() => backendApi.listAiQuestions())
+    if (r.synced && Array.isArray(r.data)) {
+      const pid = store.session.patientId || 1
+      const remoteList = r.data
+        .slice()
+        .reverse()
+        .map(q => ({
+          id: q.id,
+          patientId: q.patientId || pid,
+          question: q.content,
+          answer: q.answer,
+          sources: [],
+          emergency: q.mode === 3,
+          createdAt: String(q.answeredAt || q.createdAt || '').replace('T', ' ').slice(0, 16),
+        }))
+      store.questions = [
+        ...store.questions.filter(q => q.patientId !== pid),
+        ...remoteList,
+      ]
+    }
+  } catch {}
+})
 
 async function sendQuestion() {
   const txt = inputText.value.trim()

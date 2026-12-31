@@ -239,16 +239,22 @@ function createInitialData() {
 
 export const useAppStore = defineStore('app', {
   state: () => {
-    let data = createInitialData()
+    const fresh = createInitialData()
+    let data = fresh
     try {
       const saved = localStorage.getItem(STORAGE_KEY)
-      if (saved) data = JSON.parse(saved)
+      if (saved) {
+        const parsed = JSON.parse(saved)
+        // 绝不从跨窗口共享的 localStorage 里恢复 session，彻底杜绝多窗口串台
+        delete parsed.session
+        data = { ...fresh, ...parsed, session: { ...fresh.session } }
+      }
     } catch (_) {}
-    // 当前窗口/标签页的登录会话独立存于 sessionStorage，避免同一 Chrome 多窗口刷新互相串台
+    // 当前窗口/标签页的登录会话严格只存于自己的 sessionStorage
     try {
       const winSession = sessionStorage.getItem(SESSION_KEY)
       if (winSession) {
-        data.session = JSON.parse(winSession)
+        data.session = { ...fresh.session, ...JSON.parse(winSession) }
       }
     } catch (_) {}
     return data
@@ -277,18 +283,28 @@ export const useAppStore = defineStore('app', {
     },
   },
   actions: {
+    setWindowSession(newSession) {
+      this.session = { ...this.session, ...newSession }
+      try {
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify(this.session))
+      } catch (_) {}
+    },
     persist() {
       try {
         sessionStorage.setItem(SESSION_KEY, JSON.stringify(this.session))
       } catch (_) {}
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(this.$state))
+        // 写入 localStorage 时显式剥离 session，防止覆盖其他 Chrome 窗口的登录态
+        const { session: _ignored, ...sharedDemoData } = this.$state
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(sharedDemoData))
       } catch (_) {}
     },
     resetDemo() {
+      const keepSession = { ...this.session }
       const fresh = createInitialData()
-      this.$patch(fresh)
-      localStorage.removeItem(STORAGE_KEY)
+      delete fresh.session
+      this.$patch({ ...fresh, session: keepSession })
+      try { localStorage.removeItem(STORAGE_KEY) } catch (_) {}
     },
     logAudit(action, target) {
       const actor = this.session.loggedIn ? `${this.session.displayName}（${this.session.username}）` : '匿名扫码'
@@ -347,10 +363,11 @@ export const useAppStore = defineStore('app', {
     },
     logout() {
       if (this.session.loggedIn) this.logAudit('退出登录', this.session.username)
-      this.session.loggedIn = false
-      this.session.userId = null
-      this.session.roleCode = ''
-      this.persist()
+      this.session = {
+        loggedIn: false, userId: null, username: '', roleCode: '', roleName: '',
+        displayName: '', staffId: null, patientId: null, largeFont: this.session.largeFont || false
+      }
+      try { sessionStorage.removeItem(SESSION_KEY) } catch (_) {}
     },
     // IF-04 Preview bind code
     previewBindCode(codeStr) {

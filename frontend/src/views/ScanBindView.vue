@@ -121,11 +121,10 @@ async function doConfirm() {
         familyPhone: form.familyPhone.trim(),
       })
       setSavedToken(data.token)
-      store.session = {
+      store.setWindowSession({
         loggedIn: true, userId: data.userId, username: phone, roleCode: 'patient',
         roleName: '造口术后患者', displayName: form.name.trim(), staffId: null, patientId: data.patientId, largeFont: false
-      }
-      store.persist()
+      })
       showSuccessToast(`账号 ${phone} 已落库激活并登录！`)
       router.push('/patient/home')
       return

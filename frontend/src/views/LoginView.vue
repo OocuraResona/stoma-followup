@@ -63,7 +63,8 @@ import { reactive, ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useAppStore } from '../stores/appStore'
-import { backendApi, setSavedToken } from '../api/client'
+import { backendApi, isLocalBackendEnv } from '../api/client'
+import { performUnifiedLogin, homeRouteForRole } from '../api/authHelper'
 
 const router = useRouter()
 const store = useAppStore()
@@ -71,8 +72,7 @@ const form = reactive({ username: 'nurse_wang', password: '123456' })
 const backendOnline = ref(false)
 
 onMounted(async () => {
-  const isLocal = ['localhost', '127.0.0.1'].includes(window.location.hostname)
-  if (!isLocal && !import.meta.env.VITE_API_BASE) return
+  if (!isLocalBackendEnv()) return
   try {
     await backendApi.health()
     backendOnline.value = true
@@ -81,51 +81,18 @@ onMounted(async () => {
   }
 })
 
-function goRoleHome(roleCode) {
-  if (roleCode === 'admin') router.push('/admin/monitor')
-  else if (roleCode === 'nurse') router.push('/nurse/workbench')
-  else router.push('/patient/home')
-}
-
 async function onLogin() {
   if (!form.username || !form.password) {
     ElMessage.warning('请输入账号和密码')
     return
   }
-  const username = form.username.trim()
-  if (backendOnline.value) {
-    try {
-      const remote = await backendApi.login(username, form.password)
-      setSavedToken(remote.token)
-      const pf = remote.profile || {}
-      const roleCode = pf.scope === 2 ? 'admin' : (pf.scope === 1 ? 'nurse' : 'patient')
-      store.session = {
-        loggedIn: true,
-        userId: pf.userId,
-        username: pf.username || username,
-        roleCode,
-        roleName: pf.roleName || '',
-        displayName: pf.displayName || username,
-        staffId: pf.staffId || null,
-        patientId: pf.patientId || null,
-        largeFont: store.session.largeFont || false,
-      }
-      store.persist()
-      ElMessage.success(`欢迎回来，${store.session.displayName}`)
-      goRoleHome(roleCode)
-      return
-    } catch (e) {
-      ElMessage.error(e.message || '后端登录校验失败')
-      return
-    }
-  }
-  const res = store.login(username, form.password)
+  const res = await performUnifiedLogin(store, form.username, form.password)
   if (!res.ok) {
     ElMessage.error(res.msg)
     return
   }
-  ElMessage.success(`欢迎回来，${store.session.displayName}`)
-  goRoleHome(res.roleCode)
+  ElMessage.success(`欢迎回来，${res.displayName}`)
+  router.push(homeRouteForRole(res.roleCode))
 }
 
 function quickLogin(u) {

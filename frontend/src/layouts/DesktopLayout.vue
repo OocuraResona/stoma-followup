@@ -49,7 +49,9 @@
             </template>
           </el-dropdown>
 
-          <el-button size="small" plain @click="handleReset">重置演示数据</el-button>
+          <el-button size="small" plain @click="handleReset">
+            {{ isBackendConnected ? '刷新同步数据' : '重置演示数据' }}
+          </el-button>
           <span style="font-size:13px;color:#34495e;">{{ store.session.displayName }}</span>
           <el-button size="small" type="danger" plain @click="handleLogout">退出</el-button>
         </div>
@@ -67,11 +69,17 @@ import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useAppStore } from '../stores/appStore'
-import { backendApi, setSavedToken } from '../api/client'
+import { hasBackendAuth } from '../api/client'
+import { performUnifiedLogin, performUnifiedLogout, homeRouteForRole } from '../api/authHelper'
 
 const route = useRoute()
 const router = useRouter()
 const store = useAppStore()
+const isBackendConnected = computed(() => {
+  void store.session.userId
+  void store.session.roleCode
+  return Boolean(store.session.loggedIn) && hasBackendAuth()
+})
 
 const nurseMenus = [
   {
@@ -155,54 +163,27 @@ async function quickSwitch(cmd) {
     router.push('/scan-bind')
     return
   }
-  const isLocal = ['localhost', '127.0.0.1'].includes(window.location.hostname)
-  if (isLocal || import.meta.env.VITE_API_BASE) {
-    try {
-      const remote = await backendApi.login(cmd, '123456')
-      setSavedToken(remote.token)
-      const pf = remote.profile || {}
-      const roleCode = pf.scope === 2 ? 'admin' : (pf.scope === 1 ? 'nurse' : 'patient')
-      store.session = {
-        loggedIn: true,
-        userId: pf.userId,
-        username: pf.username || cmd,
-        roleCode,
-        roleName: pf.roleName || '',
-        displayName: pf.displayName || cmd,
-        staffId: pf.staffId || null,
-        patientId: pf.patientId || null,
-        largeFont: store.session.largeFont || false,
-      }
-      store.persist()
-      ElMessage.success(`已切换至：${store.session.displayName}`)
-      if (roleCode === 'admin') router.push('/admin/monitor')
-      else if (roleCode === 'nurse') router.push('/nurse/workbench')
-      else router.push('/patient/home')
-      return
-    } catch {
-      setSavedToken('')
-    }
-  }
-  const res = store.login(cmd, '123456')
+  const res = await performUnifiedLogin(store, cmd, '123456')
   if (res.ok) {
-    ElMessage.success(`已切换至：${store.session.displayName}`)
-    if (res.roleCode === 'admin') router.push('/admin/monitor')
-    else if (res.roleCode === 'nurse') router.push('/nurse/workbench')
-    else router.push('/patient/home')
+    ElMessage.success(`已切换至：${res.displayName}`)
+    router.push(homeRouteForRole(res.roleCode))
+  } else {
+    ElMessage.error(res.msg || '切换角色失败')
   }
 }
 
 function handleReset() {
-  const curUser = store.session.username
+  if (hasBackendAuth()) {
+    // 后端在线模式：只清本地旧缓存并刷新当前页面从真实 MySQL 重拉，绝不伪造离线数据或破坏 JWT
+    store.resetDemo()
+    window.location.reload()
+    return
+  }
   store.resetDemo()
-  if (curUser) store.login(curUser, '123456')
-  ElMessage.success('演示数据已恢复至初始状态')
+  ElMessage.success('离线演示数据已恢复至初始状态')
 }
 
 async function handleLogout() {
-  try { await backendApi.logout() } catch {}
-  setSavedToken('')
-  store.logout()
-  router.push('/login')
+  await performUnifiedLogout(store, router)
 }
 </script>
