@@ -147,6 +147,8 @@ export const backendApi = {
   testAiConnection: () => apiRequest('/api/v1/ai/test-connection', { method: 'POST' }),
   debugAiRag: (question, promptOverride = '') =>
     apiRequest('/api/v1/ai/debug', { method: 'POST', body: { question, promptOverride } }),
+  askAi: (question, threadNo = '') =>
+    apiRequest('/api/v1/ai/questions', { method: 'POST', body: { question, threadNo } }),
 
   listKnowledge: () => apiRequest('/api/v1/knowledge'),
   createKnowledge: (payload) => apiRequest('/api/v1/knowledge', { method: 'POST', body: payload }),

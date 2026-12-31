@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 
 const STORAGE_KEY = 'stoma_followup_demo_v1'
+const SESSION_KEY = 'stoma_session_v1'
 
 export const EMERGENCY_KEYWORDS = ['大出血', '出血不止', '晕厥', '休克', '剧烈腹痛', '造口发黑', '造口坏死', '高热不退', '意识不清']
 
@@ -238,11 +239,19 @@ function createInitialData() {
 
 export const useAppStore = defineStore('app', {
   state: () => {
+    let data = createInitialData()
     try {
       const saved = localStorage.getItem(STORAGE_KEY)
-      if (saved) return JSON.parse(saved)
+      if (saved) data = JSON.parse(saved)
     } catch (_) {}
-    return createInitialData()
+    // 当前窗口/标签页的登录会话独立存于 sessionStorage，避免同一 Chrome 多窗口刷新互相串台
+    try {
+      const winSession = sessionStorage.getItem(SESSION_KEY)
+      if (winSession) {
+        data.session = JSON.parse(winSession)
+      }
+    } catch (_) {}
+    return data
   },
   getters: {
     currentStaff(state) {
@@ -269,7 +278,12 @@ export const useAppStore = defineStore('app', {
   },
   actions: {
     persist() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(this.$state)) } catch (_) {}
+      try {
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify(this.session))
+      } catch (_) {}
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(this.$state))
+      } catch (_) {}
     },
     resetDemo() {
       const fresh = createInitialData()

@@ -50,21 +50,48 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { showToast } from 'vant'
+import { showToast, showSuccessToast } from 'vant'
 import { useAppStore } from '../../stores/appStore'
+import { backendApi, syncIfConnected } from '../../api/client'
 
 const router = useRouter()
 const store = useAppStore()
 const inputText = ref('')
 const myQuestions = computed(() => store.questions.filter(q => q.patientId === store.session.patientId))
 
-function sendQuestion() {
-  if (!inputText.value.trim()) {
+async function sendQuestion() {
+  const txt = inputText.value.trim()
+  if (!txt) {
     showToast('请输入您的问题')
     return
   }
-  store.askAi(inputText.value.trim())
   inputText.value = ''
+  try {
+    const r = await syncIfConnected(() => backendApi.askAi(txt))
+    if (r.synced && r.data) {
+      const d = r.data
+      const sources = (d.retrievedSources || []).map(s => `《${s.title}》`)
+      store.questions.push({
+        id: d.questionId || Date.now(),
+        patientId: store.session.patientId || 1,
+        question: txt,
+        answer: d.emergency && d.emergencyTicketId
+          ? `${d.answer}\n\n【系统已升级处理】已自动为您生成加急人工咨询工单 #${d.emergencyTicketId}，并同步通知主管医护与科室负责人（${d.notifiedCount || 0} 人），请保持电话畅通！`
+          : d.answer,
+        sources,
+        emergency: !!d.emergency,
+        createdAt: '刚刚',
+      })
+      store.persist()
+      if (d.emergency && d.emergencyTicketId) {
+        showSuccessToast(`已自动建加急工单 #${d.emergencyTicketId} 并通知医护`)
+      }
+      return
+    }
+  } catch (e) {
+    showToast(e.message || '后端暂不可达，已切至本地问答')
+  }
+  store.askAi(txt)
 }
 
 function quickAsk(txt) {
