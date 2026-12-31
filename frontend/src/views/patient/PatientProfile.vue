@@ -88,9 +88,9 @@
         <div style="margin-top:8px;">
           <van-empty v-if="favArticles.length === 0" description="还没有收藏宣教资料，去宣教页点击收藏吧" image-size="56" />
           <div v-for="art in favArticles" :key="art.id" class="h5-card">
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">
-              <b style="color:#173a5e;">{{ art.title }}</b>
-              <van-tag plain type="primary">{{ art.topic }}</van-tag>
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+              <b style="color:#173a5e;flex:1;min-width:0;line-height:1.45;">{{ art.title }}</b>
+              <van-tag style="flex-shrink:0;white-space:nowrap;" plain type="primary">{{ art.topic }}</van-tag>
             </div>
             <div style="display:flex;gap:8px;margin-top:8px;">
               <van-button size="mini" type="primary" plain @click="readingArt = art">查看详情</van-button>
@@ -104,9 +104,9 @@
         <div style="margin-top:8px;">
           <van-empty v-if="myActivities.length === 0" description="您暂未报名公益活动" image-size="56" />
           <div v-for="act in myActivities" :key="act.id" class="h5-card">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <b style="color:#173a5e;">{{ act.title }}</b>
-              <van-tag :type="act.myAttended ? 'success' : 'primary'">{{ act.myAttended ? '已签到' : '已报名' }}</van-tag>
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+              <b style="color:#173a5e;flex:1;min-width:0;line-height:1.45;">{{ act.title }}</b>
+              <van-tag style="flex-shrink:0;white-space:nowrap;" :type="act.myAttended ? 'success' : 'primary'">{{ act.myAttended ? '已签到' : '已报名' }}</van-tag>
             </div>
             <div style="font-size:12px;color:#5b7085;margin-top:4px;">
               📍 {{ act.location }} ｜ 🕒 {{ act.startsAt }}

@@ -8,9 +8,9 @@
     <van-empty v-if="activities.length === 0" description="暂无科室公益活动" image-size="56" />
 
     <div v-for="act in activities" :key="act.id" class="h5-card">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">
-        <b style="color:#173a5e;">{{ act.title }}</b>
-        <van-tag :type="act.mySigned ? 'success' : act.summary ? 'default' : 'primary'">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+        <b style="color:#173a5e;flex:1;min-width:0;line-height:1.45;">{{ act.title }}</b>
+        <van-tag style="flex-shrink:0;white-space:nowrap;" :type="act.mySigned ? 'success' : act.summary ? 'default' : 'primary'">
           {{ act.mySigned ? (act.myAttended ? '已签到' : '已报名') : act.summary ? '成果已发布' : '报名中' }}
         </van-tag>
       </div>

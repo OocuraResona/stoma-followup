@@ -14,9 +14,9 @@
 
     <div v-for="it in displayList" :key="it.key" class="h5-card">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-        <b style="color:#173a5e;flex:1;">{{ it.article.title }}</b>
-        <van-tag v-if="it.push" :type="it.push.readAt ? 'success' : 'warning'">{{ it.push.readAt ? '已读' : '未读' }}</van-tag>
-        <van-tag v-else plain type="primary">{{ it.article.topic }}</van-tag>
+        <b style="color:#173a5e;flex:1;min-width:0;line-height:1.45;">{{ it.article.title }}</b>
+        <van-tag v-if="it.push" style="flex-shrink:0;white-space:nowrap;" :type="it.push.readAt ? 'success' : 'warning'">{{ it.push.readAt ? '已读' : '未读' }}</van-tag>
+        <van-tag v-else style="flex-shrink:0;white-space:nowrap;" plain type="primary">{{ it.article.topic }}</van-tag>
       </div>
       <div style="font-size:12px;color:#6b8096;margin:4px 0 8px;">
         分类：{{ it.article.topic }}

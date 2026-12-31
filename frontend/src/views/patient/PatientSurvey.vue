@@ -8,9 +8,9 @@
     <van-empty v-if="pendingInvs.length === 0" description="暂无待填写的满意度问卷" image-size="56" />
 
     <div v-for="inv in pendingInvs" :key="inv.id" class="h5-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-        <b style="color:#173a5e;">{{ inv.surveyTitle }}</b>
-        <van-tag type="primary">{{ inv.versionLabel }}</van-tag>
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:4px;">
+        <b style="color:#173a5e;flex:1;min-width:0;line-height:1.45;">{{ inv.surveyTitle }}</b>
+        <van-tag style="flex-shrink:0;white-space:nowrap;" type="primary">{{ inv.versionLabel }}</van-tag>
       </div>
       <div style="font-size:11.5px;color:#5b7085;margin-bottom:10px;padding-bottom:8px;border-bottom:1px dashed #e2ebf3;">
         对应随访阶段：<b style="color:#087b76;">{{ inv.stageLabel }}</b> ｜ 发放时间：{{ inv.sentAt }}
